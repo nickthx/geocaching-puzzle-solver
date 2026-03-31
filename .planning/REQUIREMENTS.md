@@ -24,7 +24,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **CIPH-03**: Solver decodes Atbash (reverse alphabet substitution)
 - [x] **CIPH-04**: Solver decodes Vigenere with support for key guessing from page context (title, owner, bolded words)
 - [x] **CIPH-05**: Solver decodes Morse code from multiple input formats (./-, 0/1, dit/dah, word separators)
-- [ ] **CIPH-06**: Solver decodes generic substitution ciphers using frequency analysis
+- [x] **CIPH-06**: Solver decodes generic substitution ciphers using frequency analysis
 - [ ] **CIPH-07**: Solver identifies and decodes Pigpen/Masonic cipher including Templar variants
 - [ ] **CIPH-08**: Solver decodes Bacon cipher by detecting two-typeface patterns (bold/italic/font differences)
 - [ ] **CIPH-09**: Solver decodes Rail Fence transposition trying 2-10 rails automatically
@@ -129,7 +129,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CIPH-03 | Phase 2: Core Ciphers | Complete |
 | CIPH-04 | Phase 2: Core Ciphers | Complete |
 | CIPH-05 | Phase 2: Core Ciphers | Complete |
-| CIPH-06 | Phase 2: Core Ciphers | Pending |
+| CIPH-06 | Phase 2: Core Ciphers | Complete |
 | CIPH-07 | Phase 3: Encodings and Remaining Ciphers | Pending |
 | CIPH-08 | Phase 3: Encodings and Remaining Ciphers | Pending |
 | CIPH-09 | Phase 3: Encodings and Remaining Ciphers | Pending |

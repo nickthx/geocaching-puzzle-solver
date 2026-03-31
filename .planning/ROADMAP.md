@@ -53,7 +53,7 @@ Plans:
 Plans:
 - [x] 02-01-PLAN.md — Caesar/ROT-N, A1Z26, and Atbash decoders with chi-squared scoring (CIPH-01, CIPH-02, CIPH-03)
 - [x] 02-02-PLAN.md — Vigenere and Morse code decoders (CIPH-04, CIPH-05)
-- [ ] 02-03-PLAN.md — Frequency analysis for monoalphabetic substitution ciphers (CIPH-06)
+- [x] 02-03-PLAN.md — Frequency analysis for monoalphabetic substitution ciphers (CIPH-06)
 
 ### Phase 3: Encodings and Remaining Ciphers
 **Goal**: User can decode all v1 encoding systems and the remaining cipher types, covering roughly 85% of puzzles
