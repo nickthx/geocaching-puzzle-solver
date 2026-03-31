@@ -74,8 +74,8 @@ class TestCaesar(unittest.TestCase):
         self.assertEqual(result, "Uryyb 67890")
 
     def test_rot47_ascii(self):
-        """ROT47: shift ASCII 33-126."""
-        result = decode_caesar("96 @]", shift=47, variant="rot47")
+        """ROT47: shift ASCII 33-126. '96 ?@' with shift 47 -> 'he no'."""
+        result = decode_caesar("96 ?@", shift=47, variant="rot47")
         self.assertEqual(result, "he no")
 
     def test_all_shifts_returns_26_results(self):
@@ -84,11 +84,18 @@ class TestCaesar(unittest.TestCase):
         self.assertEqual(len(results), 26)
 
     def test_all_shifts_best_is_shift_13(self):
-        """For 'URYYB', shift=13 ('HELLO') should be ranked #1."""
-        results = decode_caesar_all_shifts("URYYB")
+        """For a ROT13-encoded pangram, shift=13 should be ranked #1.
+
+        Chi-squared requires sufficient text length (50+ chars ideal) for
+        reliable ranking. Short words like 'URYYB' (5 chars) produce
+        unreliable results, so we use a longer ciphertext.
+        """
+        # "THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG" encoded with ROT13
+        ciphertext = "GUR DHVPX OEBJA SBK WHZCF BIRE GUR YNML QBT"
+        results = decode_caesar_all_shifts(ciphertext)
         best = results[0]
         self.assertEqual(best["shift"], 13)
-        self.assertEqual(best["plaintext"], "HELLO")
+        self.assertIn("THE QUICK BROWN FOX", best["plaintext"])
         self.assertEqual(best["rank"], 1)
 
     def test_all_shifts_each_has_required_keys(self):

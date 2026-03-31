@@ -1,0 +1,490 @@
+#!/usr/bin/env python3
+"""cipher_solver.py -- Decode common geocaching ciphers.
+
+Subcommands: caesar, a1z26, atbash, vigenere, morse, frequency
+
+Usage:
+    python cipher_solver.py caesar --text "URYYB"
+    python cipher_solver.py caesar --text "URYYB" --shift 13
+    python cipher_solver.py a1z26 --text "8 5 12 12 15"
+    python cipher_solver.py a1z26 --text "19 22 15 15 12" --variant reversed
+    python cipher_solver.py atbash --text "SVOOL"
+
+Output: JSON to stdout.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import string
+import sys
+from collections import Counter
+
+
+# ===================================================================
+# Constants
+# ===================================================================
+
+ENGLISH_FREQ: dict[str, float] = {
+    "E": 12.7,
+    "T": 9.1,
+    "A": 8.2,
+    "O": 7.5,
+    "I": 7.0,
+    "N": 6.7,
+    "S": 6.3,
+    "H": 6.1,
+    "R": 6.0,
+    "D": 4.3,
+    "L": 4.0,
+    "C": 2.8,
+    "U": 2.8,
+    "M": 2.4,
+    "W": 2.4,
+    "F": 2.2,
+    "G": 2.0,
+    "Y": 2.0,
+    "P": 1.9,
+    "B": 1.5,
+    "V": 1.0,
+    "K": 0.8,
+    "J": 0.15,
+    "X": 0.15,
+    "Q": 0.10,
+    "Z": 0.07,
+}
+
+
+# ===================================================================
+# Chi-Squared Scoring
+# ===================================================================
+
+def calculate_chi_squared(text: str) -> float:
+    """Calculate chi-squared statistic vs English letter frequency distribution.
+
+    Lower values indicate text that is more English-like. Returns 0.0 for
+    empty text (no letters) to avoid division by zero.
+
+    Args:
+        text: Arbitrary text to score.
+
+    Returns:
+        Chi-squared statistic as a float.
+    """
+    letters_only = "".join(c.upper() for c in text if c.isalpha())
+    n = len(letters_only)
+    if n == 0:
+        return 0.0
+
+    observed_counts = Counter(letters_only)
+    chi_squared = 0.0
+    for letter, freq in ENGLISH_FREQ.items():
+        expected = (freq / 100.0) * n
+        observed = observed_counts.get(letter, 0)
+        if expected > 0:
+            chi_squared += ((observed - expected) ** 2) / expected
+
+    return round(chi_squared, 4)
+
+
+# ===================================================================
+# Caesar / ROT-N Decoder
+# ===================================================================
+
+def decode_caesar(
+    text: str,
+    shift: int = 0,
+    variant: str = "letters",
+) -> str:
+    """Decode Caesar cipher with specified shift and character set.
+
+    Args:
+        text: Ciphertext to decode.
+        shift: Number of positions to shift (0-25 for letters, 0-9 for rot5,
+               0-93 for rot47).
+        variant: One of 'letters', 'rot13', 'rot5', 'rot18', 'rot47'.
+
+    Returns:
+        Decoded plaintext string.
+    """
+    if variant == "rot13":
+        return decode_caesar(text, shift=13, variant="letters")
+
+    if variant == "rot18":
+        # ROT13 on letters + ROT5 on digits
+        result = decode_caesar(text, shift=13, variant="letters")
+        result = decode_caesar(result, shift=5, variant="rot5")
+        return result
+
+    if variant == "letters":
+        chars: list[str] = []
+        for c in text:
+            if c.isupper():
+                chars.append(chr((ord(c) - ord("A") + shift) % 26 + ord("A")))
+            elif c.islower():
+                chars.append(chr((ord(c) - ord("a") + shift) % 26 + ord("a")))
+            else:
+                chars.append(c)
+        return "".join(chars)
+
+    if variant == "rot5":
+        return "".join(
+            chr((ord(c) - ord("0") + shift) % 10 + ord("0"))
+            if c.isdigit()
+            else c
+            for c in text
+        )
+
+    if variant == "rot47":
+        return "".join(
+            chr((ord(c) - 33 + shift) % 94 + 33)
+            if 33 <= ord(c) <= 126
+            else c
+            for c in text
+        )
+
+    # Unknown variant: return as-is
+    return text
+
+
+def decode_caesar_all_shifts(
+    text: str,
+    variant: str = "letters",
+) -> list[dict]:
+    """Try all shifts for the given variant and rank by English-likeness.
+
+    Args:
+        text: Ciphertext to decode.
+        variant: Character set variant ('letters', 'rot5', 'rot47').
+
+    Returns:
+        List of dicts sorted by chi-squared (ascending), each containing
+        shift, plaintext, chi_squared, and rank fields.
+    """
+    if variant == "rot5":
+        max_shift = 10
+    elif variant == "rot47":
+        max_shift = 94
+    else:
+        max_shift = 26
+
+    results: list[dict] = []
+    for shift in range(max_shift):
+        plaintext = decode_caesar(text, shift=shift, variant=variant)
+        chi_sq = calculate_chi_squared(plaintext)
+        results.append(
+            {
+                "shift": shift,
+                "plaintext": plaintext,
+                "chi_squared": chi_sq,
+            }
+        )
+
+    # Sort by chi-squared (lower = more English-like)
+    results.sort(key=lambda r: r["chi_squared"])
+    for i, r in enumerate(results):
+        r["rank"] = i + 1
+
+    return results
+
+
+# ===================================================================
+# A1Z26 Letter-Number Decoder
+# ===================================================================
+
+def decode_a1z26(
+    text: str,
+    variant: str = "standard",
+) -> str | list[dict]:
+    """Decode A1Z26 letter-number cipher.
+
+    Args:
+        text: Input string containing numbers separated by spaces, dashes,
+              commas, dots, or other non-digit characters.
+        variant: One of 'standard' (A=1), 'reversed' (A=26), or 'auto'
+                 (try all variants including ASCII offset detection).
+
+    Returns:
+        Decoded plaintext string for 'standard' and 'reversed' variants.
+        List of dicts with variant/plaintext/score for 'auto' variant.
+    """
+    numbers = [int(n) for n in re.findall(r"\d+", text)]
+
+    if not numbers:
+        if variant == "auto":
+            return []
+        return ""
+
+    if variant == "standard":
+        return "".join(
+            chr(n + 64) for n in numbers if 1 <= n <= 26
+        )
+
+    if variant == "reversed":
+        return "".join(
+            chr(27 - n + 64) for n in numbers if 1 <= n <= 26
+        )
+
+    if variant == "auto":
+        # Try standard
+        standard_text = decode_a1z26(text, "standard")
+        standard_score = calculate_chi_squared(standard_text)
+
+        # Try reversed
+        reversed_text = decode_a1z26(text, "reversed")
+        reversed_score = calculate_chi_squared(reversed_text)
+
+        results: list[dict] = [
+            {
+                "variant": "standard",
+                "plaintext": standard_text,
+                "score": standard_score,
+            },
+            {
+                "variant": "reversed",
+                "plaintext": reversed_text,
+                "score": reversed_score,
+            },
+        ]
+
+        # ASCII offset detection: if all numbers >= 65 and <= 90
+        if numbers and all(65 <= n <= 90 for n in numbers):
+            ascii_text = "".join(chr(n) for n in numbers)
+            ascii_score = calculate_chi_squared(ascii_text)
+            results.append(
+                {
+                    "variant": "ascii_uppercase",
+                    "plaintext": ascii_text,
+                    "score": ascii_score,
+                }
+            )
+        elif numbers and all(97 <= n <= 122 for n in numbers):
+            ascii_text = "".join(chr(n) for n in numbers)
+            ascii_score = calculate_chi_squared(ascii_text)
+            results.append(
+                {
+                    "variant": "ascii_lowercase",
+                    "plaintext": ascii_text,
+                    "score": ascii_score,
+                }
+            )
+        else:
+            # Try subtracting common offsets to see if result is A-Z
+            for offset_name, offset_val in [("offset_64", 64), ("offset_96", 96)]:
+                adjusted = [n - offset_val for n in numbers]
+                if all(1 <= a <= 26 for a in adjusted):
+                    offset_text = "".join(chr(a + 64) for a in adjusted)
+                    offset_score = calculate_chi_squared(offset_text)
+                    results.append(
+                        {
+                            "variant": offset_name,
+                            "plaintext": offset_text,
+                            "score": offset_score,
+                        }
+                    )
+
+        # Sort by score ascending (lower chi-squared = better)
+        results.sort(key=lambda r: r["score"])
+        return results
+
+    # Unknown variant: return as-is
+    return ""
+
+
+# ===================================================================
+# Atbash Decoder
+# ===================================================================
+
+def decode_atbash(text: str) -> str:
+    """Decode Atbash cipher (reverse-alphabet substitution).
+
+    Atbash is self-inverse: encoding and decoding are the same operation.
+    A <-> Z, B <-> Y, C <-> X, etc. Case is preserved. Non-alphabetic
+    characters pass through unchanged.
+
+    Args:
+        text: Input text to decode.
+
+    Returns:
+        Decoded plaintext string.
+    """
+    forward = string.ascii_uppercase + string.ascii_lowercase
+    reverse = forward[:26][::-1] + forward[26:][::-1]
+    trans = str.maketrans(forward, reverse)
+    return text.translate(trans)
+
+
+# ===================================================================
+# CLI
+# ===================================================================
+
+def _build_parser() -> argparse.ArgumentParser:
+    """Build the CLI argument parser with subcommands."""
+    parser = argparse.ArgumentParser(
+        prog="cipher_solver",
+        description="Decode common geocaching ciphers.",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    # -- caesar subcommand -------------------------------------------------
+    caesar_cmd = subparsers.add_parser(
+        "caesar",
+        help="Decode Caesar/ROT-N cipher.",
+    )
+    caesar_cmd.add_argument(
+        "--text",
+        required=True,
+        help="Ciphertext to decode.",
+    )
+    caesar_cmd.add_argument(
+        "--shift",
+        type=int,
+        default=None,
+        help="Specific shift value (omit to try all shifts).",
+    )
+    caesar_cmd.add_argument(
+        "--variant",
+        default="letters",
+        choices=["letters", "rot13", "rot5", "rot18", "rot47"],
+        help="Character set variant (default: letters).",
+    )
+
+    # -- a1z26 subcommand --------------------------------------------------
+    a1z26_cmd = subparsers.add_parser(
+        "a1z26",
+        help="Decode A1Z26 letter-number cipher.",
+    )
+    a1z26_cmd.add_argument(
+        "--text",
+        required=True,
+        help="Number-encoded text to decode.",
+    )
+    a1z26_cmd.add_argument(
+        "--variant",
+        default="standard",
+        choices=["standard", "reversed", "auto"],
+        help="Variant (default: standard).",
+    )
+
+    # -- atbash subcommand -------------------------------------------------
+    atbash_cmd = subparsers.add_parser(
+        "atbash",
+        help="Decode Atbash reverse-alphabet cipher.",
+    )
+    atbash_cmd.add_argument(
+        "--text",
+        required=True,
+        help="Ciphertext to decode.",
+    )
+
+    # -- vigenere subcommand (placeholder) ---------------------------------
+    vigenere_cmd = subparsers.add_parser(
+        "vigenere",
+        help="Decode Vigenere cipher (not yet implemented).",
+    )
+    vigenere_cmd.add_argument(
+        "--text",
+        required=True,
+        help="Ciphertext to decode.",
+    )
+    vigenere_cmd.add_argument(
+        "--key",
+        required=True,
+        help="Decryption key.",
+    )
+
+    # -- morse subcommand (placeholder) ------------------------------------
+    morse_cmd = subparsers.add_parser(
+        "morse",
+        help="Decode Morse code (not yet implemented).",
+    )
+    morse_cmd.add_argument(
+        "--text",
+        required=True,
+        help="Morse code text to decode.",
+    )
+
+    # -- frequency subcommand (placeholder) --------------------------------
+    freq_cmd = subparsers.add_parser(
+        "frequency",
+        help="Frequency analysis for substitution ciphers (not yet implemented).",
+    )
+    freq_cmd.add_argument(
+        "--text",
+        required=True,
+        help="Ciphertext for frequency analysis.",
+    )
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> None:
+    """Entry point for CLI invocation."""
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+
+    if args.command == "caesar":
+        if args.shift is not None:
+            # Single shift
+            plaintext = decode_caesar(args.text, shift=args.shift, variant=args.variant)
+            chi_sq = calculate_chi_squared(plaintext)
+            results = [
+                {
+                    "shift": args.shift,
+                    "plaintext": plaintext,
+                    "chi_squared": chi_sq,
+                    "rank": 1,
+                }
+            ]
+        else:
+            # All shifts
+            results = decode_caesar_all_shifts(args.text, variant=args.variant)
+
+        output = {
+            "cipher_type": "caesar",
+            "variant": args.variant,
+            "results": results,
+        }
+        print(json.dumps(output, indent=2, ensure_ascii=False))
+
+    elif args.command == "a1z26":
+        decoded = decode_a1z26(args.text, variant=args.variant)
+
+        if isinstance(decoded, list):
+            # auto variant returns list of dicts
+            results = decoded
+        else:
+            results = [
+                {
+                    "variant": args.variant,
+                    "plaintext": decoded,
+                    "score": calculate_chi_squared(decoded),
+                }
+            ]
+
+        output = {
+            "cipher_type": "a1z26",
+            "variant": args.variant,
+            "results": results,
+        }
+        print(json.dumps(output, indent=2, ensure_ascii=False))
+
+    elif args.command == "atbash":
+        plaintext = decode_atbash(args.text)
+        output = {
+            "cipher_type": "atbash",
+            "plaintext": plaintext,
+            "note": "Atbash is self-inverse",
+        }
+        print(json.dumps(output, indent=2, ensure_ascii=False))
+
+    elif args.command in ("vigenere", "morse", "frequency"):
+        output = {"error": f"{args.command} not yet implemented"}
+        print(json.dumps(output, indent=2, ensure_ascii=False))
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
