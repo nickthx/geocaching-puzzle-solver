@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Tests for cipher_solver.py -- Caesar/ROT-N, A1Z26, and Atbash decoders
-plus chi-squared English frequency scoring.
+"""Tests for cipher_solver.py -- Caesar/ROT-N, A1Z26, Atbash, Vigenere
+decoders plus chi-squared English frequency scoring.
 
-Covers CIPH-01 (Caesar/ROT-N), CIPH-02 (A1Z26), CIPH-03 (Atbash).
+Covers CIPH-01 (Caesar/ROT-N), CIPH-02 (A1Z26), CIPH-03 (Atbash),
+CIPH-04 (Vigenere).
 """
 
 import json
@@ -28,6 +29,7 @@ from cipher_solver import (
     decode_caesar_all_shifts,
     decode_a1z26,
     decode_atbash,
+    decode_vigenere,
     calculate_chi_squared,
     ENGLISH_FREQ,
 )
@@ -227,6 +229,111 @@ class TestChiSquared(unittest.TestCase):
         self.assertIsInstance(ENGLISH_FREQ, dict)
         self.assertEqual(ENGLISH_FREQ["E"], 12.7)
         self.assertEqual(len(ENGLISH_FREQ), 26)
+
+
+# ===================================================================
+# CIPH-04  Vigenere Tests
+# ===================================================================
+class TestVigenere(unittest.TestCase):
+    """Vigenere polyalphabetic cipher decoder tests."""
+
+    def test_classic_vector(self):
+        """decode_vigenere('LXFOPVEFRNHR', key='LEMON') -> 'ATTACKATDAWN'."""
+        self.assertEqual(decode_vigenere("LXFOPVEFRNHR", key="LEMON"), "ATTACKATDAWN")
+
+    def test_preserves_lowercase(self):
+        """decode_vigenere('lxfopvefrnhr', key='LEMON') -> 'attackatdawn'."""
+        self.assertEqual(decode_vigenere("lxfopvefrnhr", key="LEMON"), "attackatdawn")
+
+    def test_preserves_case_spaces_punctuation(self):
+        """Mixed case, spaces, punctuation preserved; key advances only on alpha."""
+        result = decode_vigenere("Lxfop Vefrnhr!", key="LEMON")
+        self.assertEqual(result, "Attac Katdawn!")
+
+    def test_key_a_identity(self):
+        """Key 'A' = shift 0 = identity."""
+        self.assertEqual(decode_vigenere("HELLO", key="A"), "HELLO")
+
+    def test_single_letter_key_n_is_rot13(self):
+        """Key 'N' = shift 13 = ROT13."""
+        self.assertEqual(decode_vigenere("URYYB", key="N"), "HELLO")
+
+    def test_try_keys_lemon_ranked_first(self):
+        """Try-keys with WRONG, LEMON, BAD on classic vector: LEMON ranked #1."""
+        result = decode_vigenere(
+            "LXFOPVEFRNHR", try_keys=["WRONG", "LEMON", "BAD"]
+        )
+        self.assertIsInstance(result, list)
+        self.assertEqual(result[0]["key"], "LEMON")
+        self.assertEqual(result[0]["plaintext"], "ATTACKATDAWN")
+        self.assertEqual(result[0]["rank"], 1)
+
+    def test_try_keys_aaa_ranked_first(self):
+        """Try-keys AAA, BBB on 'HELLO': AAA = shift 0 = identity, ranked #1."""
+        result = decode_vigenere("HELLO", try_keys=["AAA", "BBB"])
+        self.assertIsInstance(result, list)
+        self.assertEqual(result[0]["key"], "AAA")
+        self.assertEqual(result[0]["plaintext"], "HELLO")
+
+    def test_try_keys_results_have_required_fields(self):
+        """Each try-keys result dict has key, plaintext, chi_squared, rank."""
+        result = decode_vigenere(
+            "LXFOPVEFRNHR", try_keys=["WRONG", "LEMON"]
+        )
+        for r in result:
+            self.assertIn("key", r)
+            self.assertIn("plaintext", r)
+            self.assertIn("chi_squared", r)
+            self.assertIn("rank", r)
+
+    def test_lowercase_key_accepted(self):
+        """Lowercase key is accepted and converted internally."""
+        self.assertEqual(decode_vigenere("LXFOPVEFRNHR", key="lemon"), "ATTACKATDAWN")
+
+    def test_cli_vigenere_key(self):
+        """CLI: vigenere --text 'LXFOPVEFRNHR' --key 'LEMON' -> JSON with ATTACKATDAWN."""
+        script = os.path.join(
+            os.path.dirname(__file__),
+            "..", "skills", "geocaching-puzzle-solver", "scripts", "cipher_solver.py",
+        )
+        result = subprocess.run(
+            [sys.executable, script, "vigenere", "--text", "LXFOPVEFRNHR", "--key", "LEMON"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["cipher_type"], "vigenere")
+        self.assertIn("ATTACKATDAWN", json.dumps(data))
+
+    def test_cli_vigenere_try_keys(self):
+        """CLI: vigenere --text ... --try-keys 'WRONG,LEMON,BAD' -> LEMON ranked #1."""
+        script = os.path.join(
+            os.path.dirname(__file__),
+            "..", "skills", "geocaching-puzzle-solver", "scripts", "cipher_solver.py",
+        )
+        result = subprocess.run(
+            [sys.executable, script, "vigenere", "--text", "LXFOPVEFRNHR",
+             "--try-keys", "WRONG,LEMON,BAD"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["cipher_type"], "vigenere")
+        self.assertEqual(data["results"][0]["key"], "LEMON")
+
+    def test_cli_vigenere_no_key_error(self):
+        """CLI: vigenere --text 'HELLO' with no key/try-keys -> error message."""
+        script = os.path.join(
+            os.path.dirname(__file__),
+            "..", "skills", "geocaching-puzzle-solver", "scripts", "cipher_solver.py",
+        )
+        result = subprocess.run(
+            [sys.executable, script, "vigenere", "--text", "HELLO"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        data = json.loads(result.stdout)
+        self.assertIn("error", data)
 
 
 # ===================================================================
