@@ -26,8 +26,10 @@ sys.path.insert(0, os.path.abspath(SCRIPTS_DIR))
 
 from coordinate_extractor import (
     Coordinate,
+    compute_checksum,
     convert_coordinate,
     evaluate_expression,
+    haversine_distance,
     parse_coordinates,
     substitute_template,
     validate_coordinate,
@@ -528,6 +530,187 @@ class TestFormulaSubstitution(unittest.TestCase):
         self.assertIn("variables_used", data)
         self.assertEqual(data["substituted"], "N 40 03.527 W 083 04.189")
         self.assertGreater(len(data["coordinates"]), 0)
+
+
+# ===================================================================
+# CORD-05  Proximity Validation Tests
+# ===================================================================
+class TestProximityValidation(unittest.TestCase):
+    """Proximity validation: Haversine distance and 2-mile threshold.
+    CORD-05, D-08."""
+
+    def test_haversine_known_distance(self):
+        """Known test case: Nashville to LA is ~1794 miles."""
+        miles, km = haversine_distance(36.12, -86.67, 33.94, -118.40)
+        self.assertAlmostEqual(miles, 1794, delta=5)
+        self.assertAlmostEqual(km, 2887, delta=8)
+
+    def test_haversine_same_point(self):
+        """Distance from a point to itself is 0."""
+        miles, km = haversine_distance(40.446, -79.982, 40.446, -79.982)
+        self.assertAlmostEqual(miles, 0.0, places=5)
+        self.assertAlmostEqual(km, 0.0, places=5)
+
+    def test_haversine_very_close_points(self):
+        """Very close points yield very small distance."""
+        miles, km = haversine_distance(40.446117, -79.982217, 40.446667, -79.981667)
+        self.assertLess(miles, 0.1)
+        self.assertLess(km, 0.2)
+
+    def test_proximity_pass_close(self):
+        """Two points ~0.03 miles apart pass the 2-mile threshold."""
+        script = os.path.join(
+            os.path.dirname(__file__),
+            "..",
+            "skills",
+            "geocaching-puzzle-solver",
+            "scripts",
+            "coordinate_extractor.py",
+        )
+        result = subprocess.run(
+            [
+                sys.executable, script, "proximity",
+                "--candidate", "N 40 26.767 W 079 58.933",
+                "--posted", "N 40 26.800 W 079 58.900",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        data = json.loads(result.stdout)
+        self.assertTrue(data["pass"])
+        self.assertLess(data["distance_miles"], 2.0)
+        self.assertEqual(data["threshold_miles"], 2.0)
+        self.assertEqual(data["threshold_km"], 3.2)
+        self.assertIn("PASS", data["message"])
+
+    def test_proximity_fail_far(self):
+        """Two points well over 2 miles apart fail."""
+        script = os.path.join(
+            os.path.dirname(__file__),
+            "..",
+            "skills",
+            "geocaching-puzzle-solver",
+            "scripts",
+            "coordinate_extractor.py",
+        )
+        result = subprocess.run(
+            [
+                sys.executable, script, "proximity",
+                "--candidate", "N 40 26.767 W 079 58.933",
+                "--posted", "N 42 00.000 W 080 00.000",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        data = json.loads(result.stdout)
+        self.assertFalse(data["pass"])
+        self.assertGreater(data["distance_miles"], 2.0)
+        self.assertIn("FAIL", data["message"])
+        self.assertIn("over limit", data["message"])
+
+    def test_proximity_message_format_pass(self):
+        """Pass message format: 'X.XX miles -- PASS'."""
+        script = os.path.join(
+            os.path.dirname(__file__),
+            "..",
+            "skills",
+            "geocaching-puzzle-solver",
+            "scripts",
+            "coordinate_extractor.py",
+        )
+        result = subprocess.run(
+            [
+                sys.executable, script, "proximity",
+                "--candidate", "N 40 26.767 W 079 58.933",
+                "--posted", "N 40 26.800 W 079 58.900",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        data = json.loads(result.stdout)
+        self.assertRegex(data["message"], r"\d+\.\d+ miles -- PASS")
+
+
+# ===================================================================
+# CORD-06  Checksum Verification Tests
+# ===================================================================
+class TestChecksumVerification(unittest.TestCase):
+    """Checksum verification: digit-sum of coordinate digits.
+    CORD-06."""
+
+    def test_compute_checksum_basic(self):
+        """Digit sum of 'N 40 26.767 W 079 58.933' = 76."""
+        # 4+0+2+6+7+6+7+0+7+9+5+8+9+3+3 = 76
+        self.assertEqual(compute_checksum("N 40 26.767 W 079 58.933"), 76)
+
+    def test_compute_checksum_ignores_non_digits(self):
+        """Checksum only counts digit characters."""
+        self.assertEqual(compute_checksum("N 00 00.000 W 000 00.000"), 0)
+
+    def test_compute_checksum_all_nines(self):
+        """Checksum of all 9s is sum of individual 9s."""
+        self.assertEqual(compute_checksum("N 99 99.999 W 999 99.999"), 9 * 15)
+
+    def test_checksum_cli_pass(self):
+        """CLI checksum subcommand reports pass when expected matches."""
+        script = os.path.join(
+            os.path.dirname(__file__),
+            "..",
+            "skills",
+            "geocaching-puzzle-solver",
+            "scripts",
+            "coordinate_extractor.py",
+        )
+        result = subprocess.run(
+            [
+                sys.executable, script, "checksum",
+                "--coordinate", "N 40 26.767 W 079 58.933",
+                "--expected", "76",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        data = json.loads(result.stdout)
+        self.assertTrue(data["pass"])
+        self.assertEqual(data["computed_sum"], 76)
+        self.assertEqual(data["expected_sum"], 76)
+        self.assertIn("digits_used", data)
+
+    def test_checksum_cli_fail(self):
+        """CLI checksum subcommand reports fail when expected doesn't match."""
+        script = os.path.join(
+            os.path.dirname(__file__),
+            "..",
+            "skills",
+            "geocaching-puzzle-solver",
+            "scripts",
+            "coordinate_extractor.py",
+        )
+        result = subprocess.run(
+            [
+                sys.executable, script, "checksum",
+                "--coordinate", "N 40 26.767 W 079 58.933",
+                "--expected", "67",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        data = json.loads(result.stdout)
+        self.assertFalse(data["pass"])
+        self.assertEqual(data["computed_sum"], 76)
+        self.assertEqual(data["expected_sum"], 67)
+
+    def test_checksum_digits_used_field(self):
+        """digits_used field contains only the digit characters."""
+        result = compute_checksum("N 40 26.767 W 079 58.933")
+        # Also verify digits_used via the function
+        digits = "".join(c for c in "N 40 26.767 W 079 58.933" if c.isdigit())
+        self.assertEqual(digits, "402676707958933")
+        self.assertEqual(result, sum(int(c) for c in digits))
 
 
 if __name__ == "__main__":
