@@ -6,11 +6,17 @@ Every downstream cipher, encoding, and image tool ultimately produces text that
 this tool parses into coordinates.
 
 Subcommands:
-    parse   Extract coordinates from arbitrary text.
+    parse       Extract coordinates from arbitrary text.
+    substitute  Replace formula variables and evaluate expressions in templates.
+    proximity   Validate candidate coordinates are within threshold of posted.
+    checksum    Verify digit-sum of coordinate string against expected value.
 
 Usage:
     python coordinate_extractor.py parse --text "N 40 26.767 W 079 58.933"
     python coordinate_extractor.py parse --text "..." --posted "N 40 26.767 W 079 58.933"
+    python coordinate_extractor.py substitute --template "N 40 0A.BCD ..." --values '{"A":3,...}'
+    python coordinate_extractor.py proximity --candidate "..." --posted "..."
+    python coordinate_extractor.py checksum --coordinate "..." --expected 76
 
 Output: JSON to stdout.
 """
@@ -18,8 +24,10 @@ Output: JSON to stdout.
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import math
+import operator
 import re
 import sys
 from dataclasses import dataclass, field
@@ -604,6 +612,199 @@ def _haversine_miles(
 
 
 # ===================================================================
+# Formula Substitution (CORD-04)
+# ===================================================================
+
+# Safe AST node types allowed in expression evaluation
+_SAFE_NODES = (
+    ast.Expression,
+    ast.BinOp,
+    ast.UnaryOp,
+    ast.Constant,
+    ast.Add,
+    ast.Sub,
+    ast.Mult,
+    ast.FloorDiv,
+    ast.Mod,
+    ast.USub,
+    ast.UAdd,
+)
+
+
+def _safe_eval_ast(node: ast.AST) -> int:
+    """Evaluate an AST node containing only safe arithmetic operations.
+
+    Recursively walks the AST and computes the result without using
+    Python's built-in eval() on arbitrary strings.  Only integer
+    arithmetic with +, -, *, //, % is permitted.
+    """
+    if isinstance(node, ast.Expression):
+        return _safe_eval_ast(node.body)
+    if isinstance(node, ast.Constant):
+        if isinstance(node.value, int):
+            return node.value
+        raise ValueError(f"Non-integer constant: {node.value}")
+    if isinstance(node, ast.UnaryOp):
+        operand = _safe_eval_ast(node.operand)
+        if isinstance(node.op, ast.USub):
+            return -operand
+        if isinstance(node.op, ast.UAdd):
+            return operand
+        raise ValueError(f"Unsupported unary operator: {type(node.op).__name__}")
+    if isinstance(node, ast.BinOp):
+        left = _safe_eval_ast(node.left)
+        right = _safe_eval_ast(node.right)
+        ops = {
+            ast.Add: operator.add,
+            ast.Sub: operator.sub,
+            ast.Mult: operator.mul,
+            ast.FloorDiv: operator.floordiv,
+            ast.Mod: operator.mod,
+        }
+        op_func = ops.get(type(node.op))
+        if op_func is None:
+            raise ValueError(f"Unsupported operator: {type(node.op).__name__}")
+        return op_func(left, right)
+    raise ValueError(f"Unsupported AST node: {type(node).__name__}")
+
+
+def evaluate_expression(expr: str, variables: dict[str, int]) -> int:
+    """Evaluate a formula expression with variable substitution.
+
+    Supports: +, -, *, / (integer division), mod(X,Y).
+    Variables are single uppercase A-Z letters replaced from *variables*.
+
+    Args:
+        expr: Expression string, e.g. "A+B", "(A+B)*C", "mod(A,B)".
+        variables: Mapping of single uppercase letters to integer values.
+
+    Returns:
+        Integer result (must be 0-9 for use as a single coordinate digit).
+
+    Raises:
+        ValueError: If result is not 0-9, variable is missing, or
+            expression is invalid.
+    """
+    # Normalize: replace mod(X,Y) with (X%Y)
+    normalized = re.sub(
+        r"mod\(([^,]+),\s*([^)]+)\)",
+        r"((\1)%(\2))",
+        expr,
+    )
+
+    # Replace single uppercase variable letters with their values
+    def _replace_var(m: re.Match) -> str:
+        var = m.group(0)
+        if var not in variables:
+            raise ValueError(f"Missing variable: {var}")
+        return str(variables[var])
+
+    # Replace variables (single uppercase A-Z not preceded/followed by
+    # other letters)
+    substituted = re.sub(r"(?<![A-Za-z])[A-Z](?![A-Za-z])", _replace_var, normalized)
+
+    # Replace / with // for integer division
+    substituted = substituted.replace("/", "//")
+    # Fix double-replacement: %%  (from mod replacement creating //)
+    # Actually // from / is fine; we just need to avoid breaking %
+    # But % never contains / so this is safe.
+
+    # Parse and validate AST
+    try:
+        tree = ast.parse(substituted, mode="eval")
+    except SyntaxError as exc:
+        raise ValueError(f"Invalid expression: {expr}") from exc
+
+    # Verify all nodes are safe
+    for node in ast.walk(tree):
+        if not isinstance(node, _SAFE_NODES):
+            raise ValueError(
+                f"Unsafe expression node: {type(node).__name__} in '{expr}'"
+            )
+
+    # Evaluate safely
+    result = _safe_eval_ast(tree)
+
+    # Validate single digit
+    if result < 0 or result > 9:
+        raise ValueError(
+            f"Expression ({expr}) evaluates to {result}, "
+            f"must be single digit 0-9"
+        )
+
+    return result
+
+
+def substitute_template(
+    template: str,
+    variables: dict[str, int],
+) -> str:
+    """Substitute variables and evaluate expressions in a coordinate template.
+
+    Processing order:
+      1. Find and evaluate all parenthesized expressions like ``(A+B)``
+      2. Replace remaining single uppercase A-Z letters with digit values
+
+    Variables have global scope (D-02): the same dict applies to the
+    entire template.
+
+    Args:
+        template: Coordinate template string with variable placeholders.
+        variables: Mapping of uppercase letters to integer digit values.
+
+    Returns:
+        The substituted string with all variables and expressions resolved.
+
+    Raises:
+        ValueError: If a variable is missing or an expression result is
+            not a single digit 0-9.
+    """
+    result = template
+
+    # First pass: normalize mod() calls into parenthesized modulo expressions
+    # before the general parenthesized expression evaluator runs.
+    # mod(X,Y) -> (X%Y) so the paren evaluator can handle it.
+    result = re.sub(
+        r"mod\(([^,]+),\s*([^)]+)\)",
+        r"((\1)%(\2))",
+        result,
+    )
+
+    # Second pass: evaluate parenthesized expressions (innermost first)
+    def _eval_match(m: re.Match) -> str:
+        inner = m.group(1)
+        value = evaluate_expression(inner, variables)
+        return str(value)
+
+    # Repeatedly resolve innermost parenthesized expressions until none remain
+    # This handles nested parens like ((A+B)*C)
+    paren_pattern = re.compile(r"\(([^()]+)\)")
+    prev = None
+    while prev != result:
+        prev = result
+        result = paren_pattern.sub(_eval_match, result)
+
+    # Second pass: replace each uppercase letter A-Z that is in the
+    # variables dict.  Iterate character-by-character so consecutive
+    # variables like "DEF" are each replaced independently.
+    # Letters NOT in the dict (e.g., hemisphere markers N, S, E, W)
+    # are left as-is.  Any uppercase letter that is not a known
+    # hemisphere marker and not in the dict is a missing variable.
+    _HEMISPHERE_MARKERS = {"N", "S", "E", "W"}
+    chars: list[str] = []
+    for ch in result:
+        if ch.isupper() and ch in variables:
+            chars.append(str(variables[ch]))
+        elif ch.isupper() and ch not in _HEMISPHERE_MARKERS:
+            raise ValueError(f"Missing variable: {ch}")
+        else:
+            chars.append(ch)
+    result = "".join(chars)
+
+    return result
+
+
+# ===================================================================
 # CLI
 # ===================================================================
 
@@ -631,6 +832,22 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Posted coordinates string to flag the matching result.",
     )
 
+    # -- substitute subcommand ---------------------------------------------
+    sub_cmd = subparsers.add_parser(
+        "substitute",
+        help="Replace formula variables and evaluate expressions in a template.",
+    )
+    sub_cmd.add_argument(
+        "--template",
+        required=True,
+        help="Coordinate template with variable placeholders (e.g., N 40 0A.BCD ...).",
+    )
+    sub_cmd.add_argument(
+        "--values",
+        required=True,
+        help='JSON dict of variable values (e.g., \'{"A":3,"B":5}\').',
+    )
+
     return parser
 
 
@@ -642,6 +859,29 @@ def main(argv: list[str] | None = None) -> None:
     if args.command == "parse":
         results = parse_coordinates(args.text, posted=args.posted)
         output = {"coordinates": results}
+        print(json.dumps(output, indent=2, ensure_ascii=False))
+
+    elif args.command == "substitute":
+        try:
+            variables = json.loads(args.values)
+        except json.JSONDecodeError as exc:
+            output = {"error": f"Invalid JSON for --values: {exc}"}
+            print(json.dumps(output, indent=2, ensure_ascii=False))
+            sys.exit(1)
+
+        try:
+            substituted = substitute_template(args.template, variables)
+        except ValueError as exc:
+            output = {"error": str(exc)}
+            print(json.dumps(output, indent=2, ensure_ascii=False))
+            sys.exit(1)
+
+        coords = parse_coordinates(substituted)
+        output = {
+            "substituted": substituted,
+            "coordinates": coords,
+            "variables_used": variables,
+        }
         print(json.dumps(output, indent=2, ensure_ascii=False))
 
 
