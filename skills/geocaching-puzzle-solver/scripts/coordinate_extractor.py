@@ -592,6 +592,35 @@ def parse_coordinates(
 # ===================================================================
 
 _EARTH_RADIUS_MILES = 3958.8
+_EARTH_RADIUS_KM = 6371.0
+
+
+def haversine_distance(
+    lat1: float,
+    lon1: float,
+    lat2: float,
+    lon2: float,
+) -> tuple[float, float]:
+    """Calculate great-circle distance between two points.
+
+    Args:
+        lat1, lon1: First point in decimal degrees.
+        lat2, lon2: Second point in decimal degrees.
+
+    Returns:
+        Tuple of (distance_miles, distance_km).
+    """
+    rlat1, rlat2 = math.radians(lat1), math.radians(lat2)
+    dlat = math.radians(lat2 - lat1)
+    dlon = math.radians(lon2 - lon1)
+    a = (
+        math.sin(dlat / 2) ** 2
+        + math.cos(rlat1) * math.cos(rlat2) * math.sin(dlon / 2) ** 2
+    )
+    c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+    distance_miles = _EARTH_RADIUS_MILES * c
+    distance_km = _EARTH_RADIUS_KM * c
+    return (distance_miles, distance_km)
 
 
 def _haversine_miles(
@@ -601,14 +630,29 @@ def _haversine_miles(
     lon2: float,
 ) -> float:
     """Calculate great-circle distance between two points in miles."""
-    rlat1, rlat2 = math.radians(lat1), math.radians(lat2)
-    dlat = math.radians(lat2 - lat1)
-    dlon = math.radians(lon2 - lon1)
-    a = (
-        math.sin(dlat / 2) ** 2
-        + math.cos(rlat1) * math.cos(rlat2) * math.sin(dlon / 2) ** 2
-    )
-    return _EARTH_RADIUS_MILES * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+    miles, _ = haversine_distance(lat1, lon1, lat2, lon2)
+    return miles
+
+
+# ===================================================================
+# Checksum (CORD-06)
+# ===================================================================
+
+
+def compute_checksum(coord_str: str) -> int:
+    """Compute the digit-sum checksum of a coordinate string.
+
+    Extracts all digit characters from *coord_str*, ignoring letters,
+    spaces, periods, and other symbols, then returns the sum of their
+    individual integer values.
+
+    Args:
+        coord_str: A coordinate string like "N 40 26.767 W 079 58.933".
+
+    Returns:
+        Integer digit sum.
+    """
+    return sum(int(c) for c in coord_str if c.isdigit())
 
 
 # ===================================================================
@@ -848,7 +892,44 @@ def _build_parser() -> argparse.ArgumentParser:
         help='JSON dict of variable values (e.g., \'{"A":3,"B":5}\').',
     )
 
+    # -- proximity subcommand -----------------------------------------------
+    prox_cmd = subparsers.add_parser(
+        "proximity",
+        help="Validate candidate coordinates are within threshold of posted.",
+    )
+    prox_cmd.add_argument(
+        "--candidate",
+        required=True,
+        help="Candidate (solved) coordinates string.",
+    )
+    prox_cmd.add_argument(
+        "--posted",
+        required=True,
+        help="Posted (fake) coordinates string.",
+    )
+
+    # -- checksum subcommand ------------------------------------------------
+    chk_cmd = subparsers.add_parser(
+        "checksum",
+        help="Verify digit-sum of coordinate string against expected value.",
+    )
+    chk_cmd.add_argument(
+        "--coordinate",
+        required=True,
+        help="Coordinate string to compute checksum for.",
+    )
+    chk_cmd.add_argument(
+        "--expected",
+        required=True,
+        type=int,
+        help="Expected digit-sum checksum value.",
+    )
+
     return parser
+
+
+_PROXIMITY_THRESHOLD_MILES = 2.0
+_PROXIMITY_THRESHOLD_KM = 3.2
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -881,6 +962,58 @@ def main(argv: list[str] | None = None) -> None:
             "substituted": substituted,
             "coordinates": coords,
             "variables_used": variables,
+        }
+        print(json.dumps(output, indent=2, ensure_ascii=False))
+
+    elif args.command == "proximity":
+        cand_coords = parse_coordinates(args.candidate)
+        post_coords = parse_coordinates(args.posted)
+
+        if not cand_coords:
+            output = {"error": "Could not parse candidate coordinates"}
+            print(json.dumps(output, indent=2, ensure_ascii=False))
+            sys.exit(1)
+        if not post_coords:
+            output = {"error": "Could not parse posted coordinates"}
+            print(json.dumps(output, indent=2, ensure_ascii=False))
+            sys.exit(1)
+
+        clat = float(cand_coords[0]["lat"]["decimal"])
+        clon = float(cand_coords[0]["lon"]["decimal"])
+        plat = float(post_coords[0]["lat"]["decimal"])
+        plon = float(post_coords[0]["lon"]["decimal"])
+
+        dist_miles, dist_km = haversine_distance(clat, clon, plat, plon)
+        passes = dist_miles <= _PROXIMITY_THRESHOLD_MILES
+
+        if passes:
+            message = f"{dist_miles:.2f} miles -- PASS"
+        else:
+            over = dist_miles - _PROXIMITY_THRESHOLD_MILES
+            message = f"{dist_miles:.2f} miles -- FAIL, {over:.2f} mi over limit"
+
+        output = {
+            "pass": passes,
+            "distance_miles": round(dist_miles, 4),
+            "distance_km": round(dist_km, 4),
+            "threshold_miles": _PROXIMITY_THRESHOLD_MILES,
+            "threshold_km": _PROXIMITY_THRESHOLD_KM,
+            "message": message,
+        }
+        print(json.dumps(output, indent=2, ensure_ascii=False))
+
+    elif args.command == "checksum":
+        computed = compute_checksum(args.coordinate)
+        digits_used = "".join(
+            c for c in args.coordinate if c.isdigit()
+        )
+        passes = computed == args.expected
+
+        output = {
+            "pass": passes,
+            "computed_sum": computed,
+            "expected_sum": args.expected,
+            "digits_used": digits_used,
         }
         print(json.dumps(output, indent=2, ensure_ascii=False))
 
