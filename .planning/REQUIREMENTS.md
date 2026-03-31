@@ -118,13 +118,63 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| *(populated by roadmapper)* | | |
+| CORD-01 | Phase 1: Coordinate Engine | Pending |
+| CORD-02 | Phase 1: Coordinate Engine | Pending |
+| CORD-03 | Phase 1: Coordinate Engine | Pending |
+| CORD-04 | Phase 1: Coordinate Engine | Pending |
+| CORD-05 | Phase 1: Coordinate Engine | Pending |
+| CORD-06 | Phase 1: Coordinate Engine | Pending |
+| CIPH-01 | Phase 2: Core Ciphers | Pending |
+| CIPH-02 | Phase 2: Core Ciphers | Pending |
+| CIPH-03 | Phase 2: Core Ciphers | Pending |
+| CIPH-04 | Phase 2: Core Ciphers | Pending |
+| CIPH-05 | Phase 2: Core Ciphers | Pending |
+| CIPH-06 | Phase 2: Core Ciphers | Pending |
+| CIPH-07 | Phase 3: Encodings and Remaining Ciphers | Pending |
+| CIPH-08 | Phase 3: Encodings and Remaining Ciphers | Pending |
+| CIPH-09 | Phase 3: Encodings and Remaining Ciphers | Pending |
+| CIPH-10 | Phase 3: Encodings and Remaining Ciphers | Pending |
+| CIPH-11 | Phase 3: Encodings and Remaining Ciphers | Pending |
+| ENCD-01 | Phase 3: Encodings and Remaining Ciphers | Pending |
+| ENCD-02 | Phase 3: Encodings and Remaining Ciphers | Pending |
+| ENCD-03 | Phase 3: Encodings and Remaining Ciphers | Pending |
+| ENCD-04 | Phase 3: Encodings and Remaining Ciphers | Pending |
+| ENCD-05 | Phase 3: Encodings and Remaining Ciphers | Pending |
+| ENCD-06 | Phase 3: Encodings and Remaining Ciphers | Pending |
+| ENCD-07 | Phase 3: Encodings and Remaining Ciphers | Pending |
+| ENCD-08 | Phase 3: Encodings and Remaining Ciphers | Pending |
+| PIPE-01 | Phase 4: Page and Image Analysis | Pending |
+| PIPE-02 | Phase 4: Page and Image Analysis | Pending |
+| PIPE-03 | Phase 4: Page and Image Analysis | Pending |
+| PIPE-04 | Phase 4: Page and Image Analysis | Pending |
+| PIPE-05 | Phase 4: Page and Image Analysis | Pending |
+| PIPE-06 | Phase 4: Page and Image Analysis | Pending |
+| PIPE-07 | Phase 4: Page and Image Analysis | Pending |
+| IMAG-01 | Phase 4: Page and Image Analysis | Pending |
+| IMAG-02 | Phase 4: Page and Image Analysis | Pending |
+| IMAG-03 | Phase 4: Page and Image Analysis | Pending |
+| IMAG-04 | Phase 4: Page and Image Analysis | Pending |
+| IMAG-05 | Phase 4: Page and Image Analysis | Pending |
+| IMAG-06 | Phase 4: Page and Image Analysis | Pending |
+| IMAG-07 | Phase 4: Page and Image Analysis | Pending |
+| IMAG-08 | Phase 4: Page and Image Analysis | Pending |
+| INTL-01 | Phase 5: Intelligence Layer | Pending |
+| INTL-02 | Phase 5: Intelligence Layer | Pending |
+| INTL-03 | Phase 5: Intelligence Layer | Pending |
+| INTL-04 | Phase 5: Intelligence Layer | Pending |
+| DOCS-01 | Phase 6: Skill Documentation | Pending |
+| DOCS-02 | Phase 6: Skill Documentation | Pending |
+| DOCS-03 | Phase 6: Skill Documentation | Pending |
+| DOCS-04 | Phase 6: Skill Documentation | Pending |
+| DOCS-05 | Phase 6: Skill Documentation | Pending |
+| DOCS-06 | Phase 6: Skill Documentation | Pending |
+| DOCS-07 | Phase 7: Integration and Cleanup | Pending |
 
 **Coverage:**
-- v1 requirements: 42 total
-- Mapped to phases: 0
-- Unmapped: 42
+- v1 requirements: 51 total
+- Mapped to phases: 51
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-03-31*
-*Last updated: 2026-03-31 after initial definition*
+*Last updated: 2026-03-31 after roadmap creation*
