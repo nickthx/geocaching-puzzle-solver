@@ -1,0 +1,130 @@
+# Requirements: Geocaching Puzzle Solver Skill
+
+**Defined:** 2026-03-31
+**Core Value:** Given a geocaching puzzle URL, Claude Code can identify the puzzle type and produce valid final coordinates without human hand-holding for straightforward ciphers and substitution puzzles.
+
+## v1 Requirements
+
+Requirements for initial release. Each maps to roadmap phases.
+
+### Pipeline & Page Analysis
+
+- [ ] **PIPE-01**: Skill extracts puzzle description text, title, GC code, difficulty/terrain, owner name, and attributes from a geocaching.com page via browser automation
+- [ ] **PIPE-02**: Skill decrypts ROT13 hint automatically as first analysis step
+- [ ] **PIPE-03**: Skill detects hidden content in HTML source (comments, white-on-white text, zero-width characters)
+- [ ] **PIPE-04**: Skill extracts all image URLs from the cache page for downstream analysis
+- [ ] **PIPE-05**: Skill analyzes title and GC code for cipher clues (anagrams, cipher name references, thematic hints)
+- [ ] **PIPE-06**: Skill supports browser-first input mode (Claude in Chrome reads authenticated pages) with paste/file fallback when browser fails
+- [ ] **PIPE-07**: Skill detects hidden hyperlinks disguised as plain text or images
+
+### Core Cipher Suite
+
+- [ ] **CIPH-01**: Solver decodes Caesar/ROT-N for all 25 shifts including ROT5, ROT13, ROT18, ROT47 variants
+- [ ] **CIPH-02**: Solver decodes A1Z26 (letter-number) including reversed (A=26) and offset variants
+- [ ] **CIPH-03**: Solver decodes Atbash (reverse alphabet substitution)
+- [ ] **CIPH-04**: Solver decodes Vigenere with support for key guessing from page context (title, owner, bolded words)
+- [ ] **CIPH-05**: Solver decodes Morse code from multiple input formats (./-, 0/1, dit/dah, word separators)
+- [ ] **CIPH-06**: Solver decodes generic substitution ciphers using frequency analysis
+- [ ] **CIPH-07**: Solver identifies and decodes Pigpen/Masonic cipher including Templar variants
+- [ ] **CIPH-08**: Solver decodes Bacon cipher by detecting two-typeface patterns (bold/italic/font differences)
+- [ ] **CIPH-09**: Solver decodes Rail Fence transposition trying 2-10 rails automatically
+- [ ] **CIPH-10**: Solver decodes Playfair cipher with keyword guessing from page context
+- [ ] **CIPH-11**: Solver decodes Braille from dot patterns and binary representation
+
+### Encoding Suite
+
+- [ ] **ENCD-01**: Converter handles ASCII, binary (8-bit groups), hexadecimal, and octal bidirectionally
+- [ ] **ENCD-02**: Converter decodes Base64 (detecting = or == padding)
+- [ ] **ENCD-03**: Converter parses and generates Roman numerals
+- [ ] **ENCD-04**: Converter decodes Phone Keypad / T9 multi-tap encoding
+- [ ] **ENCD-05**: Converter maps Periodic Table element symbols and atomic numbers to letters
+- [ ] **ENCD-06**: Converter computes Word Value / Gematria sums (A=1...Z=26)
+- [ ] **ENCD-07**: Converter decodes Semaphore flag positions to letters
+- [ ] **ENCD-08**: Converter decodes NATO Phonetic Alphabet to letters
+
+### Coordinate Handling
+
+- [ ] **CORD-01**: Extractor parses coordinates in DD, DDM (geocaching standard), DMS, and decimal formats from arbitrary text using regex
+- [ ] **CORD-02**: Extractor converts between DD, DDM, DMS, and decimal formats
+- [ ] **CORD-03**: Extractor validates minutes range (00.000-59.999) and rejects impossible coordinates
+- [ ] **CORD-04**: Extractor supports formula substitution (plugging solved digits into "N 40 0A.BCD W 083 0E.FGH" patterns)
+- [ ] **CORD-05**: Extractor validates proximity to posted cache coordinates (within 2-mile / 3.2 km rule) using Haversine distance
+- [ ] **CORD-06**: Extractor verifies coordinate digit-sum checksums when provided by the cache page
+
+### Image Analysis
+
+- [ ] **IMAG-01**: Analyzer extracts EXIF metadata including GPS coordinates, author, description, comments, and date fields
+- [ ] **IMAG-02**: Analyzer extracts RGB color values at specified pixel locations and reports as hex codes
+- [ ] **IMAG-03**: Analyzer separates and saves individual R/G/B channels for inspection
+- [ ] **IMAG-04**: Analyzer adjusts brightness/contrast to reveal near-invisible text (white-on-white)
+- [ ] **IMAG-05**: Analyzer performs LSB (least significant bit) extraction on PNG images (skipping JPEGs which produce noise)
+- [ ] **IMAG-06**: Analyzer detects data appended after EOF markers in image files
+- [ ] **IMAG-07**: Analyzer diffs two images using XOR/subtract operations to reveal hidden content
+- [ ] **IMAG-08**: Analyzer reports image dimensions as potential coordinate digit sources
+
+### Intelligence Layer
+
+- [ ] **INTL-01**: Skill runs all applicable decoders against input and ranks results by likelihood of containing valid coordinates
+- [ ] **INTL-02**: Skill automatically extracts candidate keys from page metadata (title, owner, bolded words, GC code) and tries them against keyed ciphers
+- [ ] **INTL-03**: Skill detects multi-layer encoding and recursively decodes (e.g., Base64 -> ROT13 -> coordinates)
+- [ ] **INTL-04**: Skill produces a ranked hypothesis list with confidence levels for puzzle type identification
+
+### Documentation & Workflow
+
+- [ ] **DOCS-01**: SKILL.md master file instructs Claude Code through the 5-phase workflow (Recon, Identify, Solve, Validate, Report)
+- [ ] **DOCS-02**: puzzle-types.md documents all supported puzzle types with identification signals, solving approach, tools, and gotchas
+- [ ] **DOCS-03**: tools.md catalogs available bash commands, Python snippets, and external web tool references
+- [ ] **DOCS-04**: session-template.md provides a fill-in-the-blank working document for tracking solve progress
+- [ ] **DOCS-05**: README.md documents invocation, example prompts, and known limitations
+- [ ] **DOCS-06**: Every solve session ends with standardized output block (cache name, GC code, puzzle type, method, coordinates in DD/DM/DMS, Google Maps link, confidence rating, field notes)
+- [ ] **DOCS-07**: Root CLAUDE.md puzzle instructions are replaced by skill reference after skill is complete
+
+## v2 Requirements
+
+Deferred to future release. Tracked but not in current roadmap.
+
+### Extended Coordinate Intelligence
+
+- **CORD-V2-01**: Plausibility checking via satellite imagery (flag coords in water, on highways, inside buildings)
+- **CORD-V2-02**: GeoCheck/Certitude auto-validation via browser automation
+- **CORD-V2-03**: What3Words address lookup and conversion
+- **CORD-V2-04**: UTM, MGRS, Plus Codes, Maidenhead Locator format support
+
+### Extended Puzzles
+
+- **PUZZ-V2-01**: Audio puzzle flagging with Audacity workflow instructions
+- **PUZZ-V2-02**: Wherigo cartridge 3/2 code decoding
+- **PUZZ-V2-03**: Enigma machine simulation for D5 puzzles
+
+## Out of Scope
+
+Explicitly excluded. Documented to prevent scope creep.
+
+| Feature | Reason |
+|---------|--------|
+| Full cipher library replication (255+ ciphers) | Top 11 ciphers cover ~85% of puzzles; for rare ciphers, defer to dCode/CacheSleuth via browser |
+| Geocaching.com login/authentication | Against ToS; user is already logged in; browser-first handles this |
+| Flash/SWF puzzle parsing | Legacy format, virtually extinct |
+| Audio puzzle solving (spectrograms, SSTV, DTMF) | Requires scipy/librosa; heavy deps for ~1% of puzzles |
+| Mobile app | GC Wizard dominates mobile; this tool's value is the desktop LLM pipeline |
+| Automated cache logging | Crosses ethical lines in geocaching community |
+| GUI/web interface | CLI scripts invoked by Claude Code; output is structured solve report |
+| QR/Barcode scanning | Requires pyzbar + system zbar library; violates stdlib+Pillow+requests constraint; flag for manual handling |
+| Brute-force hash cracking | Certitude/GeoCheck hashes are for validation, not reverse-engineering |
+
+## Traceability
+
+Which phases cover which requirements. Updated during roadmap creation.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| *(populated by roadmapper)* | | |
+
+**Coverage:**
+- v1 requirements: 42 total
+- Mapped to phases: 0
+- Unmapped: 42
+
+---
+*Requirements defined: 2026-03-31*
+*Last updated: 2026-03-31 after initial definition*
