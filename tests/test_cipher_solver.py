@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Tests for cipher_solver.py -- Caesar/ROT-N, A1Z26, Atbash, Vigenere
-decoders plus chi-squared English frequency scoring.
+"""Tests for cipher_solver.py -- Caesar/ROT-N, A1Z26, Atbash, Vigenere,
+and Morse decoders plus chi-squared English frequency scoring.
 
 Covers CIPH-01 (Caesar/ROT-N), CIPH-02 (A1Z26), CIPH-03 (Atbash),
-CIPH-04 (Vigenere).
+CIPH-04 (Vigenere), CIPH-05 (Morse).
 """
 
 import json
@@ -30,6 +30,9 @@ from cipher_solver import (
     decode_a1z26,
     decode_atbash,
     decode_vigenere,
+    decode_morse,
+    normalize_morse,
+    MORSE_TABLE,
     calculate_chi_squared,
     ENGLISH_FREQ,
 )
@@ -334,6 +337,110 @@ class TestVigenere(unittest.TestCase):
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         data = json.loads(result.stdout)
         self.assertIn("error", data)
+
+
+# ===================================================================
+# CIPH-05  Morse Code Tests
+# ===================================================================
+class TestMorse(unittest.TestCase):
+    """Morse code decoder tests with normalization and separator detection."""
+
+    def test_hello_standard(self):
+        """decode_morse('.... . .-.. .-.. ---') -> 'HELLO'."""
+        self.assertEqual(decode_morse(".... . .-.. .-.. ---"), "HELLO")
+
+    def test_hello_world_slash_separator(self):
+        """decode_morse with / as word separator -> 'HELLO WORLD'."""
+        self.assertEqual(
+            decode_morse(".... . .-.. .-.. --- / .-- --- .-. .-.. -.."),
+            "HELLO WORLD",
+        )
+
+    def test_hello_world_pipe_separator(self):
+        """decode_morse with | as word separator -> 'HELLO WORLD'."""
+        self.assertEqual(
+            decode_morse(".... . .-.. .-.. --- | .-- --- .-. .-.. -.."),
+            "HELLO WORLD",
+        )
+
+    def test_digits(self):
+        """decode_morse('.---- ..--- ...-- ....- .....') -> '12345'."""
+        self.assertEqual(
+            decode_morse(".---- ..--- ...-- ....- ....."), "12345"
+        )
+
+    def test_first_five_letters(self):
+        """decode_morse('.- -... -.-. -.. .') -> 'ABCDE'."""
+        self.assertEqual(decode_morse(".- -... -.-. -.. ."), "ABCDE")
+
+    def test_normalize_dit_dah(self):
+        """normalize_morse('dit dah dit dit') -> '. - . .'."""
+        self.assertEqual(normalize_morse("dit dah dit dit"), ". - . .")
+
+    def test_normalize_binary(self):
+        """normalize_morse('0 1 0 0') -> '. - . .'."""
+        self.assertEqual(normalize_morse("0 1 0 0"), ". - . .")
+
+    def test_normalize_unicode_dashes(self):
+        """Unicode em-dash, en-dash, underscore all become '-'."""
+        result = normalize_morse("\u2014")  # em-dash
+        self.assertIn("-", result)
+        result2 = normalize_morse("\u2013")  # en-dash
+        self.assertIn("-", result2)
+        result3 = normalize_morse("_")  # underscore
+        self.assertIn("-", result3)
+
+    def test_mixed_separators(self):
+        """Spaces between letters, / between words -> correct decode."""
+        result = decode_morse("... --- ... / ... --- ...")
+        self.assertEqual(result, "SOS SOS")
+
+    def test_ambiguous_separators_warning(self):
+        """No clear separator with high error rate -> warning dict."""
+        # String of nonsense with no valid Morse groups
+        result = decode_morse("xyz abc def ghi jkl")
+        self.assertIsInstance(result, dict)
+        self.assertEqual(result["warning"], "ambiguous_separators")
+
+    def test_morse_table_completeness(self):
+        """MORSE_TABLE contains all 26 letters and 10 digits (36 entries)."""
+        self.assertGreaterEqual(len(MORSE_TABLE), 36)
+        # Check a few specific entries
+        self.assertEqual(MORSE_TABLE[".-"], "A")
+        self.assertEqual(MORSE_TABLE["-..."], "B")
+        self.assertEqual(MORSE_TABLE[".----"], "1")
+        self.assertEqual(MORSE_TABLE["-----"], "0")
+
+    def test_cli_morse_hello(self):
+        """CLI: morse --text '.... . .-.. .-.. ---' -> JSON with HELLO."""
+        script = os.path.join(
+            os.path.dirname(__file__),
+            "..", "skills", "geocaching-puzzle-solver", "scripts", "cipher_solver.py",
+        )
+        result = subprocess.run(
+            [sys.executable, script, "morse", "--text", ".... . .-.. .-.. ---"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["cipher_type"], "morse")
+        self.assertEqual(data["plaintext"], "HELLO")
+
+    def test_cli_morse_dit_dah(self):
+        """CLI: morse --text 'dit dah dit dit' -> normalizes and decodes."""
+        script = os.path.join(
+            os.path.dirname(__file__),
+            "..", "skills", "geocaching-puzzle-solver", "scripts", "cipher_solver.py",
+        )
+        result = subprocess.run(
+            [sys.executable, script, "morse", "--text", "dit dah dit dit"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["cipher_type"], "morse")
+        # dit dah dit dit normalizes to ". - . ." which decodes to "ETEE"
+        self.assertIn("plaintext", data)
 
 
 # ===================================================================
