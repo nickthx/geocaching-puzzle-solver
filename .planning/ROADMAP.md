@@ -32,11 +32,11 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. Running coordinate_extractor.py with invalid coordinates (minutes >= 60, impossible lat/lon) rejects them with clear error messages
   4. Running coordinate_extractor.py with posted coordinates and candidate coordinates reports whether the candidate is within the 2-mile geocaching radius
   5. Running coordinate_extractor.py with a checksum value validates or rejects the candidate coordinates against it
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 01-01: TBD
-- [ ] 01-02: TBD
+- [ ] 01-01-PLAN.md — Core coordinate parsing, conversion, and validation (CORD-01, CORD-02, CORD-03)
+- [ ] 01-02-PLAN.md — Formula substitution, proximity validation, and checksum verification (CORD-04, CORD-05, CORD-06)
 
 ### Phase 2: Core Ciphers
 **Goal**: User can decode the five most common geocaching cipher types, covering roughly 57% of puzzles
@@ -141,7 +141,7 @@ Note: Phases 2-3 and Phase 4 can be parallelized (Phase 4 depends on Phase 1 onl
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Coordinate Engine | 0/2 | Not started | - |
+| 1. Coordinate Engine | 0/2 | Planning complete | - |
 | 2. Core Ciphers | 0/3 | Not started | - |
 | 3. Encodings and Remaining Ciphers | 0/3 | Not started | - |
 | 4. Page and Image Analysis | 0/3 | Not started | - |
