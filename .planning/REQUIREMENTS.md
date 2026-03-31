@@ -19,9 +19,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Core Cipher Suite
 
-- [ ] **CIPH-01**: Solver decodes Caesar/ROT-N for all 25 shifts including ROT5, ROT13, ROT18, ROT47 variants
-- [ ] **CIPH-02**: Solver decodes A1Z26 (letter-number) including reversed (A=26) and offset variants
-- [ ] **CIPH-03**: Solver decodes Atbash (reverse alphabet substitution)
+- [x] **CIPH-01**: Solver decodes Caesar/ROT-N for all 25 shifts including ROT5, ROT13, ROT18, ROT47 variants
+- [x] **CIPH-02**: Solver decodes A1Z26 (letter-number) including reversed (A=26) and offset variants
+- [x] **CIPH-03**: Solver decodes Atbash (reverse alphabet substitution)
 - [ ] **CIPH-04**: Solver decodes Vigenere with support for key guessing from page context (title, owner, bolded words)
 - [ ] **CIPH-05**: Solver decodes Morse code from multiple input formats (./-, 0/1, dit/dah, word separators)
 - [ ] **CIPH-06**: Solver decodes generic substitution ciphers using frequency analysis
@@ -124,9 +124,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CORD-04 | Phase 1: Coordinate Engine | Complete |
 | CORD-05 | Phase 1: Coordinate Engine | Complete |
 | CORD-06 | Phase 1: Coordinate Engine | Complete |
-| CIPH-01 | Phase 2: Core Ciphers | Pending |
-| CIPH-02 | Phase 2: Core Ciphers | Pending |
-| CIPH-03 | Phase 2: Core Ciphers | Pending |
+| CIPH-01 | Phase 2: Core Ciphers | Complete |
+| CIPH-02 | Phase 2: Core Ciphers | Complete |
+| CIPH-03 | Phase 2: Core Ciphers | Complete |
 | CIPH-04 | Phase 2: Core Ciphers | Pending |
 | CIPH-05 | Phase 2: Core Ciphers | Pending |
 | CIPH-06 | Phase 2: Core Ciphers | Pending |

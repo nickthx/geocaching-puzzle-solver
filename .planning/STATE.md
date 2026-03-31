@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: verifying
-stopped_at: Completed 01-02-PLAN.md
-last_updated: "2026-03-31T16:19:28.348Z"
+status: executing
+stopped_at: Completed 02-01-PLAN.md
+last_updated: "2026-03-31T20:45:04.377Z"
 last_activity: 2026-03-31
 progress:
   total_phases: 7
   completed_phases: 1
-  total_plans: 2
-  completed_plans: 2
+  total_plans: 5
+  completed_plans: 3
   percent: 0
 ---
 
@@ -21,13 +21,13 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-31)
 
 **Core value:** Given a geocaching puzzle URL, Claude Code can identify the puzzle type and produce valid final coordinates without human hand-holding for straightforward ciphers and substitution puzzles.
-**Current focus:** Phase 01 — coordinate-engine
+**Current focus:** Phase 02 — core-ciphers
 
 ## Current Position
 
-Phase: 2
-Plan: Not started
-Status: Phase complete — ready for verification
+Phase: 02 (core-ciphers) — EXECUTING
+Plan: 2 of 3
+Status: Ready to execute
 Last activity: 2026-03-31
 
 Progress: [░░░░░░░░░░] 0%
@@ -54,6 +54,7 @@ Progress: [░░░░░░░░░░] 0%
 *Updated after each plan completion*
 | Phase 01 P01 | 8min | 1 tasks | 3 files |
 | Phase 01 P02 | 8min | 2 tasks | 2 files |
+| Phase 02 P01 | 18min | 1 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -71,6 +72,9 @@ Recent decisions affecting current work:
 - [Phase 01]: AST-based safe expression evaluation: parse expressions with ast.parse(), validate all nodes against whitelist, then evaluate recursively -- avoids bare eval() security risk
 - [Phase 01]: Character-by-character variable replacement for template substitution (handles consecutive variables like DEF correctly)
 - [Phase 01]: Public haversine_distance() returning (miles, km) tuple; 2-mile/3.2km proximity threshold per geocaching.com rules
+- [Phase 02]: Chi-squared requires 50+ char sample for reliable Caesar ranking; short texts get insufficient_sample warning
+- [Phase 02]: ROT18 as composition (ROT13 letters + ROT5 digits) rather than single-pass for clarity
+- [Phase 02]: A1Z26 auto variant returns list of hypothesis dicts (not string) to support multi-variant evaluation
 
 ### Pending Todos
 
@@ -82,6 +86,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-31T16:15:25.732Z
-Stopped at: Completed 01-02-PLAN.md
+Last session: 2026-03-31T20:45:04.366Z
+Stopped at: Completed 02-01-PLAN.md
 Resume file: None
