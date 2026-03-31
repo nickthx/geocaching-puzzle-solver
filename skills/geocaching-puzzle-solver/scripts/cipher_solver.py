@@ -389,6 +389,118 @@ def _vigenere_decode_with_key(text: str, key: str) -> str:
 
 
 # ===================================================================
+# Morse Code Decoder
+# ===================================================================
+
+MORSE_TABLE: dict[str, str] = {
+    ".-": "A",
+    "-...": "B",
+    "-.-.": "C",
+    "-..": "D",
+    ".": "E",
+    "..-.": "F",
+    "--.": "G",
+    "....": "H",
+    "..": "I",
+    ".---": "J",
+    "-.-": "K",
+    ".-..": "L",
+    "--": "M",
+    "-.": "N",
+    "---": "O",
+    ".--.": "P",
+    "--.-": "Q",
+    ".-.": "R",
+    "...": "S",
+    "-": "T",
+    "..-": "U",
+    "...-": "V",
+    ".--": "W",
+    "-..-": "X",
+    "-.--": "Y",
+    "--..": "Z",
+    ".----": "1",
+    "..---": "2",
+    "...--": "3",
+    "....-": "4",
+    ".....": "5",
+    "-....": "6",
+    "--...": "7",
+    "---..": "8",
+    "----.": "9",
+    "-----": "0",
+}
+
+
+def normalize_morse(text: str) -> str:
+    """Normalize various Morse input representations to standard dot/dash.
+
+    Handles:
+    - dit/dah word forms -> dot/dash
+    - Binary 0/1 -> dot/dash
+    - Unicode dashes (em-dash, en-dash) and underscore -> ASCII dash
+
+    Args:
+        text: Raw Morse input in any supported format.
+
+    Returns:
+        Normalized string with only dots, dashes, spaces, and separators.
+    """
+    text = text.lower()
+    # Replace word forms first (before single-char replacements)
+    text = text.replace("dit", ".").replace("dah", "-")
+    # Binary representation
+    text = text.replace("0", ".").replace("1", "-")
+    # Unicode dash variants
+    text = text.replace("\u2014", "-")  # em-dash
+    text = text.replace("\u2013", "-")  # en-dash
+    text = text.replace("_", "-")  # underscore
+    return text
+
+
+def decode_morse(text: str) -> str | dict:
+    """Decode Morse code with automatic separator detection.
+
+    Supports word separators ``/`` and ``|``.  Within words, individual
+    letter codes are separated by spaces.
+
+    If more than 10% of decoded characters are unrecognised (``?``), the
+    function returns a dict with a ``warning`` key set to
+    ``"ambiguous_separators"`` instead of a plain string.
+
+    Args:
+        text: Morse code text (dots/dashes, dit/dah, binary, etc.).
+
+    Returns:
+        Decoded plaintext string, or dict with ``plaintext`` and ``warning``
+        keys when the separator situation is ambiguous.
+    """
+    text = normalize_morse(text)
+
+    # Detect word separator: / or |
+    if "/" in text or "|" in text:
+        word_sep = "/" if "/" in text else "|"
+        words = text.split(word_sep)
+        decoded_words: list[str] = []
+        for word in words:
+            codes = word.split()
+            decoded_words.append(
+                "".join(MORSE_TABLE.get(code.strip(), "?") for code in codes if code.strip())
+            )
+        decoded = " ".join(decoded_words)
+    else:
+        # No explicit word separator: split on spaces as letter separator
+        codes = text.split()
+        decoded = "".join(MORSE_TABLE.get(code, "?") for code in codes if code)
+
+    # Check for ambiguous decode (high error rate)
+    if decoded and decoded.count("?") / len(decoded) > 0.1:
+        return {"plaintext": decoded, "warning": "ambiguous_separators"}
+
+    return decoded
+
+
+# ===================================================================
 # CLI
 # ===================================================================
 
@@ -472,10 +584,10 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Comma-separated candidate keys to try and rank.",
     )
 
-    # -- morse subcommand (placeholder) ------------------------------------
+    # -- morse subcommand ---------------------------------------------------
     morse_cmd = subparsers.add_parser(
         "morse",
-        help="Decode Morse code (not yet implemented).",
+        help="Decode Morse code (dot/dash, dit/dah, binary).",
     )
     morse_cmd.add_argument(
         "--text",
@@ -590,8 +702,24 @@ def main(argv: list[str] | None = None) -> None:
             }
         print(json.dumps(output, indent=2, ensure_ascii=False))
 
-    elif args.command in ("morse", "frequency"):
-        output = {"error": f"{args.command} not yet implemented"}
+    elif args.command == "morse":
+        decoded = decode_morse(args.text)
+        if isinstance(decoded, dict):
+            output = {
+                "cipher_type": "morse",
+                "plaintext": decoded["plaintext"],
+                "warning": decoded["warning"],
+            }
+        else:
+            output = {
+                "cipher_type": "morse",
+                "plaintext": decoded,
+                "warning": None,
+            }
+        print(json.dumps(output, indent=2, ensure_ascii=False))
+
+    elif args.command == "frequency":
+        output = {"error": "frequency not yet implemented"}
         print(json.dumps(output, indent=2, ensure_ascii=False))
         sys.exit(1)
 
