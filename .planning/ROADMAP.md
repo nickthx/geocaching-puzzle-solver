@@ -48,12 +48,12 @@ Plans:
   3. Running cipher_solver.py with cipher type "vigenere" and a key produces correct plaintext, and with no key attempts page-context keys
   4. Running cipher_solver.py with cipher type "morse" decodes input regardless of separator format (dot/dash, 0/1, dit/dah)
   5. Running cipher_solver.py with cipher type "frequency" against a monoalphabetic substitution produces candidate plaintext ranked by English letter frequency match
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 02-01: TBD
-- [ ] 02-02: TBD
-- [ ] 02-03: TBD
+- [ ] 02-01-PLAN.md — Caesar/ROT-N, A1Z26, and Atbash decoders with chi-squared scoring (CIPH-01, CIPH-02, CIPH-03)
+- [ ] 02-02-PLAN.md — Vigenere and Morse code decoders (CIPH-04, CIPH-05)
+- [ ] 02-03-PLAN.md — Frequency analysis for monoalphabetic substitution ciphers (CIPH-06)
 
 ### Phase 3: Encodings and Remaining Ciphers
 **Goal**: User can decode all v1 encoding systems and the remaining cipher types, covering roughly 85% of puzzles
@@ -141,8 +141,8 @@ Note: Phases 2-3 and Phase 4 can be parallelized (Phase 4 depends on Phase 1 onl
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Coordinate Engine | 0/2 | Planning complete | - |
-| 2. Core Ciphers | 0/3 | Not started | - |
+| 1. Coordinate Engine | 2/2 | Complete | 2026-03-31 |
+| 2. Core Ciphers | 0/3 | Planning complete | - |
 | 3. Encodings and Remaining Ciphers | 0/3 | Not started | - |
 | 4. Page and Image Analysis | 0/3 | Not started | - |
 | 5. Intelligence Layer | 0/2 | Not started | - |
