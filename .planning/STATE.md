@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 02-01-PLAN.md
-last_updated: "2026-03-31T20:45:04.377Z"
+stopped_at: Completed 02-02-PLAN.md
+last_updated: "2026-03-31T20:58:34.926Z"
 last_activity: 2026-03-31
 progress:
   total_phases: 7
   completed_phases: 1
   total_plans: 5
-  completed_plans: 3
+  completed_plans: 4
   percent: 0
 ---
 
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-03-31)
 ## Current Position
 
 Phase: 02 (core-ciphers) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Status: Ready to execute
 Last activity: 2026-03-31
 
@@ -55,6 +55,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P01 | 8min | 1 tasks | 3 files |
 | Phase 01 P02 | 8min | 2 tasks | 2 files |
 | Phase 02 P01 | 18min | 1 tasks | 2 files |
+| Phase 02 P02 | 8min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -75,6 +76,10 @@ Recent decisions affecting current work:
 - [Phase 02]: Chi-squared requires 50+ char sample for reliable Caesar ranking; short texts get insufficient_sample warning
 - [Phase 02]: ROT18 as composition (ROT13 letters + ROT5 digits) rather than single-pass for clarity
 - [Phase 02]: A1Z26 auto variant returns list of hypothesis dicts (not string) to support multi-variant evaluation
+- [Phase 02]: Vigenere decode_vigenere() accepts either key or try_keys parameter for clean API
+- [Phase 02]: Morse normalize_morse() as separate public function for testability and reuse
+- [Phase 02]: Ambiguous Morse results return dict with warning field instead of raising exceptions
+- [Phase 02]: MORSE_TABLE uses code-to-letter mapping direction for decode-primary use case
 
 ### Pending Todos
 
@@ -86,6 +91,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-31T20:45:04.366Z
-Stopped at: Completed 02-01-PLAN.md
+Last session: 2026-03-31T20:58:34.916Z
+Stopped at: Completed 02-02-PLAN.md
 Resume file: None
