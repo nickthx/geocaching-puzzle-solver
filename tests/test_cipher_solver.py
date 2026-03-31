@@ -395,8 +395,8 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(data["plaintext"], "HELLO")
 
     def test_not_implemented_subcommand(self):
-        """vigenere subcommand returns error and exit code 1."""
-        result = self._run_cli("vigenere", "--text", "test", "--key", "KEY")
+        """frequency subcommand returns error and exit code 1."""
+        result = self._run_cli("frequency", "--text", "test")
         self.assertEqual(result.returncode, 1)
         data = json.loads(result.stdout)
         self.assertIn("error", data)

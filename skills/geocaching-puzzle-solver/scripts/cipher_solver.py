@@ -317,6 +317,78 @@ def decode_atbash(text: str) -> str:
 
 
 # ===================================================================
+# Vigenere Decoder
+# ===================================================================
+
+def decode_vigenere(
+    text: str,
+    key: str | None = None,
+    try_keys: list[str] | None = None,
+) -> str | list[dict]:
+    """Decode Vigenere polyalphabetic cipher.
+
+    When *key* is provided, returns the decoded plaintext string directly.
+    When *try_keys* is provided (list of candidate keys), returns a list of
+    result dicts ranked by chi-squared (lower = more English-like).
+
+    The key advances only on alphabetic characters; non-alpha characters
+    pass through unchanged and do not consume a key position.
+
+    Args:
+        text: Ciphertext to decode.
+        key: Known decryption key (mutually exclusive with try_keys).
+        try_keys: List of candidate keys to try and rank.
+
+    Returns:
+        Decoded plaintext string (if key given), or list of ranked result
+        dicts (if try_keys given).
+    """
+    if try_keys is not None:
+        results: list[dict] = []
+        for candidate in try_keys:
+            plaintext = _vigenere_decode_with_key(text, candidate)
+            chi_sq = calculate_chi_squared(plaintext)
+            results.append(
+                {
+                    "key": candidate.upper(),
+                    "plaintext": plaintext,
+                    "chi_squared": chi_sq,
+                }
+            )
+        results.sort(key=lambda r: r["chi_squared"])
+        for i, r in enumerate(results):
+            r["rank"] = i + 1
+        return results
+
+    if key is not None:
+        return _vigenere_decode_with_key(text, key)
+
+    # Neither key nor try_keys provided -- caller error
+    return text
+
+
+def _vigenere_decode_with_key(text: str, key: str) -> str:
+    """Internal: decode *text* with a single known Vigenere *key*."""
+    key = key.upper()
+    key_len = len(key)
+    result: list[str] = []
+    key_index = 0
+
+    for c in text:
+        if c.isalpha():
+            shift = ord(key[key_index % key_len]) - ord("A")
+            if c.isupper():
+                result.append(chr((ord(c) - ord("A") - shift) % 26 + ord("A")))
+            else:
+                result.append(chr((ord(c) - ord("a") - shift) % 26 + ord("a")))
+            key_index += 1
+        else:
+            result.append(c)
+
+    return "".join(result)
+
+
+# ===================================================================
 # CLI
 # ===================================================================
 
@@ -379,10 +451,10 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Ciphertext to decode.",
     )
 
-    # -- vigenere subcommand (placeholder) ---------------------------------
+    # -- vigenere subcommand ------------------------------------------------
     vigenere_cmd = subparsers.add_parser(
         "vigenere",
-        help="Decode Vigenere cipher (not yet implemented).",
+        help="Decode Vigenere polyalphabetic cipher.",
     )
     vigenere_cmd.add_argument(
         "--text",
@@ -391,8 +463,13 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     vigenere_cmd.add_argument(
         "--key",
-        required=True,
-        help="Decryption key.",
+        default=None,
+        help="Known decryption key.",
+    )
+    vigenere_cmd.add_argument(
+        "--try-keys",
+        default=None,
+        help="Comma-separated candidate keys to try and rank.",
     )
 
     # -- morse subcommand (placeholder) ------------------------------------
@@ -480,7 +557,40 @@ def main(argv: list[str] | None = None) -> None:
         }
         print(json.dumps(output, indent=2, ensure_ascii=False))
 
-    elif args.command in ("vigenere", "morse", "frequency"):
+    elif args.command == "vigenere":
+        try_keys_arg = getattr(args, "try_keys", None)
+        if args.key is not None:
+            plaintext = decode_vigenere(args.text, key=args.key)
+            chi_sq = calculate_chi_squared(plaintext)
+            results = [
+                {
+                    "key": args.key.upper(),
+                    "plaintext": plaintext,
+                    "chi_squared": chi_sq,
+                    "rank": 1,
+                }
+            ]
+            output = {
+                "cipher_type": "vigenere",
+                "results": results,
+            }
+        elif try_keys_arg is not None:
+            keys = [k.strip() for k in try_keys_arg.split(",") if k.strip()]
+            results = decode_vigenere(args.text, try_keys=keys)
+            output = {
+                "cipher_type": "vigenere",
+                "results": results,
+            }
+        else:
+            output = {
+                "error": (
+                    "Provide --key or --try-keys. Key guessing from page "
+                    "context requires Phase 4 (html_extractor.py)."
+                )
+            }
+        print(json.dumps(output, indent=2, ensure_ascii=False))
+
+    elif args.command in ("morse", "frequency"):
         output = {"error": f"{args.command} not yet implemented"}
         print(json.dumps(output, indent=2, ensure_ascii=False))
         sys.exit(1)
