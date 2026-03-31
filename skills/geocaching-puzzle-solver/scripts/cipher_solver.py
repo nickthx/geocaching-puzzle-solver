@@ -501,6 +501,83 @@ def decode_morse(text: str) -> str | dict:
 
 
 # ===================================================================
+# Frequency Analysis (Generic Monoalphabetic Substitution)
+# ===================================================================
+
+def frequency_analysis(ciphertext: str) -> dict:
+    """Analyze letter frequency and produce a substitution mapping.
+
+    Maps the most frequent ciphertext letter to the most common English
+    letter (E), second-most to T, etc.  Scores the resulting plaintext
+    with chi-squared and assigns a confidence level.
+
+    Args:
+        ciphertext: Text to analyze.
+
+    Returns:
+        Dict with keys: plaintext, mapping, chi_squared, confidence.
+        If text has < 50 alpha characters, includes warning key
+        ``"insufficient_sample"``.
+    """
+    letters_only = "".join(c.upper() for c in ciphertext if c.isalpha())
+
+    if not letters_only:
+        return {
+            "plaintext": "",
+            "mapping": {},
+            "chi_squared": 0.0,
+            "confidence": "low",
+        }
+
+    # Count ciphertext letter frequencies
+    cipher_freq = Counter(letters_only)
+    cipher_ordered = [letter for letter, _count in cipher_freq.most_common()]
+
+    # English letters sorted by frequency (most common first)
+    english_ordered = sorted(
+        ENGLISH_FREQ.keys(),
+        key=lambda k: ENGLISH_FREQ[k],
+        reverse=True,
+    )
+
+    # Build mapping: most-frequent cipher letter -> E, next -> T, etc.
+    mapping: dict[str, str] = dict(zip(cipher_ordered, english_ordered))
+
+    # Apply mapping to original text, preserving case and non-alpha chars
+    result_chars: list[str] = []
+    for c in ciphertext:
+        if c.isalpha():
+            mapped = mapping.get(c.upper(), c.upper())
+            result_chars.append(mapped.lower() if c.islower() else mapped)
+        else:
+            result_chars.append(c)
+    plaintext = "".join(result_chars)
+
+    # Score the plaintext
+    chi_squared = calculate_chi_squared(plaintext)
+
+    # Determine confidence
+    if chi_squared < 30:
+        confidence = "high"
+    elif chi_squared < 50:
+        confidence = "medium"
+    else:
+        confidence = "low"
+
+    result: dict = {
+        "plaintext": plaintext,
+        "mapping": mapping,
+        "chi_squared": round(chi_squared, 2),
+        "confidence": confidence,
+    }
+
+    if len(letters_only) < 50:
+        result["warning"] = "insufficient_sample"
+
+    return result
+
+
+# ===================================================================
 # CLI
 # ===================================================================
 
@@ -595,10 +672,10 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Morse code text to decode.",
     )
 
-    # -- frequency subcommand (placeholder) --------------------------------
+    # -- frequency subcommand ------------------------------------------------
     freq_cmd = subparsers.add_parser(
         "frequency",
-        help="Frequency analysis for substitution ciphers (not yet implemented).",
+        help="Frequency analysis for monoalphabetic substitution ciphers.",
     )
     freq_cmd.add_argument(
         "--text",
@@ -719,9 +796,9 @@ def main(argv: list[str] | None = None) -> None:
         print(json.dumps(output, indent=2, ensure_ascii=False))
 
     elif args.command == "frequency":
-        output = {"error": "frequency not yet implemented"}
+        result = frequency_analysis(args.text)
+        output = {"cipher_type": "frequency", **result}
         print(json.dumps(output, indent=2, ensure_ascii=False))
-        sys.exit(1)
 
 
 if __name__ == "__main__":
