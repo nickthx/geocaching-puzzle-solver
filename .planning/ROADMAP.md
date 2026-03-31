@@ -36,7 +36,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 Plans:
 - [x] 01-01-PLAN.md — Core coordinate parsing, conversion, and validation (CORD-01, CORD-02, CORD-03)
-- [ ] 01-02-PLAN.md — Formula substitution, proximity validation, and checksum verification (CORD-04, CORD-05, CORD-06)
+- [x] 01-02-PLAN.md — Formula substitution, proximity validation, and checksum verification (CORD-04, CORD-05, CORD-06)
 
 ### Phase 2: Core Ciphers
 **Goal**: User can decode the five most common geocaching cipher types, covering roughly 57% of puzzles

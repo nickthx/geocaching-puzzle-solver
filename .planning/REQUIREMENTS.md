@@ -47,9 +47,9 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **CORD-01**: Extractor parses coordinates in DD, DDM (geocaching standard), DMS, and decimal formats from arbitrary text using regex
 - [x] **CORD-02**: Extractor converts between DD, DDM, DMS, and decimal formats
 - [x] **CORD-03**: Extractor validates minutes range (00.000-59.999) and rejects impossible coordinates
-- [ ] **CORD-04**: Extractor supports formula substitution (plugging solved digits into "N 40 0A.BCD W 083 0E.FGH" patterns)
-- [ ] **CORD-05**: Extractor validates proximity to posted cache coordinates (within 2-mile / 3.2 km rule) using Haversine distance
-- [ ] **CORD-06**: Extractor verifies coordinate digit-sum checksums when provided by the cache page
+- [x] **CORD-04**: Extractor supports formula substitution (plugging solved digits into "N 40 0A.BCD W 083 0E.FGH" patterns)
+- [x] **CORD-05**: Extractor validates proximity to posted cache coordinates (within 2-mile / 3.2 km rule) using Haversine distance
+- [x] **CORD-06**: Extractor verifies coordinate digit-sum checksums when provided by the cache page
 
 ### Image Analysis
 
@@ -121,9 +121,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CORD-01 | Phase 1: Coordinate Engine | Complete |
 | CORD-02 | Phase 1: Coordinate Engine | Complete |
 | CORD-03 | Phase 1: Coordinate Engine | Complete |
-| CORD-04 | Phase 1: Coordinate Engine | Pending |
-| CORD-05 | Phase 1: Coordinate Engine | Pending |
-| CORD-06 | Phase 1: Coordinate Engine | Pending |
+| CORD-04 | Phase 1: Coordinate Engine | Complete |
+| CORD-05 | Phase 1: Coordinate Engine | Complete |
+| CORD-06 | Phase 1: Coordinate Engine | Complete |
 | CIPH-01 | Phase 2: Core Ciphers | Pending |
 | CIPH-02 | Phase 2: Core Ciphers | Pending |
 | CIPH-03 | Phase 2: Core Ciphers | Pending |
