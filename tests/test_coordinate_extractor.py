@@ -27,7 +27,9 @@ sys.path.insert(0, os.path.abspath(SCRIPTS_DIR))
 from coordinate_extractor import (
     Coordinate,
     convert_coordinate,
+    evaluate_expression,
     parse_coordinates,
+    substitute_template,
     validate_coordinate,
 )
 
@@ -354,6 +356,178 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         data = json.loads(result.stdout)
         self.assertEqual(len(data["coordinates"]), 1)
+
+
+# ===================================================================
+# CORD-04  Formula Substitution Tests
+# ===================================================================
+class TestFormulaSubstitution(unittest.TestCase):
+    """Formula substitution: replace variables and evaluate expressions in
+    coordinate templates.  CORD-04, D-01, D-02, D-03, D-04."""
+
+    # -- D-01: Single-letter variable substitution ----------------------
+
+    def test_substitute_simple_variables(self):
+        """Simple single-letter substitution produces valid DDM."""
+        result = substitute_template(
+            "N 40 0A.BCD W 083 0E.FGH",
+            {"A": 3, "B": 5, "C": 2, "D": 7, "E": 4, "F": 1, "G": 8, "H": 9},
+        )
+        self.assertEqual(result, "N 40 03.527 W 083 04.189")
+
+    def test_substitute_all_positions(self):
+        """All digit positions replaced by variables."""
+        result = substitute_template(
+            "N 40 AB.CDE W 083 FG.HIJ",
+            {"A": 2, "B": 6, "C": 7, "D": 6, "E": 7,
+             "F": 5, "G": 8, "H": 9, "I": 3, "J": 3},
+        )
+        self.assertEqual(result, "N 40 26.767 W 083 58.933")
+
+    # -- D-03: Expression evaluation ------------------------------------
+
+    def test_substitute_addition_expression(self):
+        """(A+B) expression evaluates correctly in template."""
+        result = substitute_template(
+            "N 40 0(A+B).CCC W 083 0D.EEE",
+            {"A": 1, "B": 2, "C": 5, "D": 4, "E": 9},
+        )
+        self.assertEqual(result, "N 40 03.555 W 083 04.999")
+
+    def test_substitute_multiplication_expression(self):
+        """(A*2) expression evaluates correctly."""
+        result = substitute_template(
+            "N 40 0(A*2).BCD W 083 0E.FGH",
+            {"A": 1, "B": 5, "C": 2, "D": 7, "E": 4, "F": 1, "G": 8, "H": 9},
+        )
+        self.assertEqual(result, "N 40 02.527 W 083 04.189")
+
+    def test_substitute_modulo_expression(self):
+        """mod(A,3) evaluates to A % 3."""
+        result = substitute_template(
+            "N 40 0(mod(A,3)).BCD W 083 0E.FGH",
+            {"A": 7, "B": 5, "C": 2, "D": 7, "E": 4, "F": 1, "G": 8, "H": 9},
+        )
+        self.assertEqual(result, "N 40 01.527 W 083 04.189")
+
+    def test_substitute_missing_variable_error(self):
+        """Missing variable raises ValueError with message."""
+        with self.assertRaises(ValueError) as ctx:
+            substitute_template(
+                "N 40 0A.BCD W 083 0E.FGH",
+                {"A": 3, "B": 5, "C": 2, "D": 7},
+            )
+        self.assertIn("Missing variable", str(ctx.exception))
+
+    def test_substitute_minutes_over_60_error(self):
+        """Substituted result with minutes >= 60 fails on parse."""
+        # AB.CDE with A=7, B=0 -> 70.xxx which is >= 60
+        result = substitute_template(
+            "N 40 AB.CDE W 083 0F.GHI",
+            {"A": 7, "B": 0, "C": 1, "D": 2, "E": 3,
+             "F": 4, "G": 1, "H": 8, "I": 9},
+        )
+        # The substitution itself should succeed (it just replaces text)
+        self.assertEqual(result, "N 40 70.123 W 083 04.189")
+        # But parsing should return zero valid coordinates (minutes >= 60)
+        coords = parse_coordinates(result)
+        self.assertEqual(len(coords), 0)
+
+    # -- D-03: Expression evaluation unit tests -------------------------
+
+    def test_expression_addition(self):
+        """(A+B) with A=3, B=4 -> 7."""
+        self.assertEqual(evaluate_expression("A+B", {"A": 3, "B": 4}), 7)
+
+    def test_expression_subtraction(self):
+        """(A-B) with A=9, B=3 -> 6."""
+        self.assertEqual(evaluate_expression("A-B", {"A": 9, "B": 3}), 6)
+
+    def test_expression_multiplication(self):
+        """(A*B) with A=2, B=3 -> 6."""
+        self.assertEqual(evaluate_expression("A*B", {"A": 2, "B": 3}), 6)
+
+    def test_expression_division(self):
+        """(A/B) with A=8, B=2 -> 4 (integer division)."""
+        self.assertEqual(evaluate_expression("A/B", {"A": 8, "B": 2}), 4)
+
+    def test_expression_modulo(self):
+        """mod(A,B) with A=7, B=3 -> 1."""
+        self.assertEqual(evaluate_expression("mod(A,B)", {"A": 7, "B": 3}), 1)
+
+    def test_expression_nested_parens(self):
+        """((A+B)*C) with A=1, B=2, C=3 -> 9."""
+        self.assertEqual(
+            evaluate_expression("(A+B)*C", {"A": 1, "B": 2, "C": 3}), 9
+        )
+
+    def test_expression_result_over_9_error(self):
+        """Expression evaluating to > 9 raises ValueError."""
+        with self.assertRaises(ValueError) as ctx:
+            evaluate_expression("A+B", {"A": 7, "B": 5})
+        self.assertIn("must be single digit", str(ctx.exception))
+
+    # -- D-02: Global scope tests ---------------------------------------
+
+    def test_global_scope_same_variable_both_hemispheres(self):
+        """Variable A=3 used in both lat and lon yields 3 in both."""
+        result = substitute_template(
+            "N 40 0A.000 W 083 0A.000",
+            {"A": 3},
+        )
+        self.assertEqual(result, "N 40 03.000 W 083 03.000")
+
+    # -- D-01: Mixed variable + expression in same template -------------
+
+    def test_mixed_variable_and_expression(self):
+        """Template with single letters AND expressions works."""
+        result = substitute_template(
+            "N 40 A(B+C).DEF W 083 0G.HIJ",
+            {"A": 2, "B": 1, "C": 2, "D": 7, "E": 6, "F": 7,
+             "G": 5, "H": 9, "I": 3, "J": 3},
+        )
+        self.assertEqual(result, "N 40 23.767 W 083 05.933")
+
+    # -- D-01: Lowercase letters are literal ----------------------------
+
+    def test_lowercase_letters_are_literal(self):
+        """Lowercase letters in template are NOT treated as variables."""
+        result = substitute_template(
+            "N 40 0A.000 w 083 0B.000",
+            {"A": 3, "B": 4},
+        )
+        # 'w' is literal, not a variable
+        self.assertIn("w", result)
+
+    # -- D-04: CLI interface test ---------------------------------------
+
+    def test_substitute_cli_output(self):
+        """CLI substitute subcommand outputs JSON with correct keys."""
+        script = os.path.join(
+            os.path.dirname(__file__),
+            "..",
+            "skills",
+            "geocaching-puzzle-solver",
+            "scripts",
+            "coordinate_extractor.py",
+        )
+        result = subprocess.run(
+            [
+                sys.executable, script, "substitute",
+                "--template", "N 40 0A.BCD W 083 0E.FGH",
+                "--values", json.dumps({"A": 3, "B": 5, "C": 2, "D": 7,
+                                        "E": 4, "F": 1, "G": 8, "H": 9}),
+            ],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        data = json.loads(result.stdout)
+        self.assertIn("substituted", data)
+        self.assertIn("coordinates", data)
+        self.assertIn("variables_used", data)
+        self.assertEqual(data["substituted"], "N 40 03.527 W 083 04.189")
+        self.assertGreater(len(data["coordinates"]), 0)
 
 
 if __name__ == "__main__":
