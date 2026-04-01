@@ -84,7 +84,7 @@ Plans:
 
 Plans:
 - [x] 04-01-PLAN.md — html_extractor.py core: metadata, hint decryption, images, cipher clues, input modes (PIPE-01, PIPE-02, PIPE-04, PIPE-05)
-- [ ] 04-02-PLAN.md — html_extractor.py hidden content: comments, white-on-white, zero-width, disguised links (PIPE-03, PIPE-07)
+- [x] 04-02-PLAN.md — html_extractor.py hidden content: comments, white-on-white, zero-width, disguised links (PIPE-03, PIPE-07)
 - [x] 04-03-PLAN.md — image_analyzer.py: EXIF/GPS, pixels, channels, enhance, LSB, EOF, diff, dimensions (IMAG-01 through IMAG-08)
 
 ### Phase 5: Intelligence Layer
