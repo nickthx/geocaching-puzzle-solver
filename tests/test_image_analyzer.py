@@ -32,8 +32,13 @@ from PIL import Image
 from image_analyzer import (
     _gps_to_decimal,
     analyze_dimensions,
+    detect_appended_data,
+    diff_images,
+    enhance_image,
     extract_exif,
+    extract_lsb,
     get_pixel_colors,
+    separate_channels,
 )
 
 SCRIPT_PATH = os.path.join(os.path.abspath(SCRIPTS_DIR), "image_analyzer.py")
@@ -200,6 +205,301 @@ class TestDimensionAnalysis(unittest.TestCase):
         result = analyze_dimensions(path)
         self.assertEqual(result["width_digits"], [1, 9, 2, 0])
         self.assertEqual(result["height_digits"], [1, 0, 8, 0])
+
+
+# ---------------------------------------------------------------------------
+# Helpers: specialised test image constructors
+# ---------------------------------------------------------------------------
+def create_png_with_lsb_text(text, width=100, height=100):
+    """Create a PNG with text hidden in LSB of R channel."""
+    tmp_dir = tempfile.mkdtemp()
+    path = os.path.join(tmp_dir, "lsb_hidden.png")
+    img = Image.new("RGB", (width, height), (128, 128, 128))
+    px = img.load()
+
+    # Encode text as bits
+    bits = []
+    for ch in text:
+        val = ord(ch)
+        for i in range(7, -1, -1):
+            bits.append((val >> i) & 1)
+
+    # Set LSB of R channel for each pixel
+    bit_idx = 0
+    for y in range(height):
+        for x in range(width):
+            if bit_idx < len(bits):
+                r, g, b = px[x, y]
+                r = (r & 0xFE) | bits[bit_idx]
+                bit_idx += 1
+                if bit_idx < len(bits):
+                    g = (g & 0xFE) | bits[bit_idx]
+                    bit_idx += 1
+                if bit_idx < len(bits):
+                    b = (b & 0xFE) | bits[bit_idx]
+                    bit_idx += 1
+                px[x, y] = (r, g, b)
+            else:
+                break
+        if bit_idx >= len(bits):
+            break
+
+    img.save(path, format="PNG")
+    return path
+
+
+def create_jpeg_with_appended_data(appended_bytes):
+    """Create a JPEG and append extra bytes after the EOF marker."""
+    tmp_dir = tempfile.mkdtemp()
+    path = os.path.join(tmp_dir, "appended.jpg")
+    buf = io.BytesIO()
+    img = Image.new("RGB", (10, 10), (100, 100, 100))
+    img.save(buf, format="JPEG")
+    raw = buf.getvalue() + appended_bytes
+    with open(path, "wb") as f:
+        f.write(raw)
+    return path
+
+
+def create_png_with_appended_data(appended_bytes):
+    """Create a PNG and append extra bytes after the IEND chunk."""
+    tmp_dir = tempfile.mkdtemp()
+    path = os.path.join(tmp_dir, "appended.png")
+    buf = io.BytesIO()
+    img = Image.new("RGB", (10, 10), (100, 100, 100))
+    img.save(buf, format="PNG")
+    raw = buf.getvalue() + appended_bytes
+    with open(path, "wb") as f:
+        f.write(raw)
+    return path
+
+
+def create_test_bmp(width=10, height=10, color=(128, 128, 128)):
+    """Create a BMP image and return its path."""
+    tmp_dir = tempfile.mkdtemp()
+    path = os.path.join(tmp_dir, "test.bmp")
+    img = Image.new("RGB", (width, height), color)
+    img.save(path, format="BMP")
+    return path
+
+
+# =========================================================================
+# IMAG-03: Channel separation
+# =========================================================================
+class TestChannelSeparation(unittest.TestCase):
+    """Test RGB channel separation."""
+
+    def test_rgb_channels_saved(self):
+        """Red image R channel is all white, G and B are all black."""
+        tmp = tempfile.mkdtemp()
+        path = create_test_png(10, 10, color=(255, 0, 0), tmp_dir=tmp)
+        result = separate_channels(path, output_dir=tmp)
+
+        # R channel should be all 255 (white in grayscale)
+        r_img = Image.open(result["channels_saved"]["R"])
+        self.assertEqual(r_img.getpixel((0, 0)), 255)
+
+        # G and B channels should be all 0 (black)
+        g_img = Image.open(result["channels_saved"]["G"])
+        self.assertEqual(g_img.getpixel((0, 0)), 0)
+        b_img = Image.open(result["channels_saved"]["B"])
+        self.assertEqual(b_img.getpixel((0, 0)), 0)
+
+    def test_returns_paths(self):
+        """Result contains channels_saved with R, G, B keys."""
+        tmp = tempfile.mkdtemp()
+        path = create_test_png(10, 10, tmp_dir=tmp)
+        result = separate_channels(path, output_dir=tmp)
+        self.assertIn("R", result["channels_saved"])
+        self.assertIn("G", result["channels_saved"])
+        self.assertIn("B", result["channels_saved"])
+        for ch_path in result["channels_saved"].values():
+            self.assertTrue(os.path.exists(ch_path))
+
+    def test_grayscale_input(self):
+        """Grayscale image is auto-converted to RGB before splitting."""
+        tmp = tempfile.mkdtemp()
+        path = os.path.join(tmp, "gray.png")
+        img = Image.new("L", (10, 10), 128)
+        img.save(path, format="PNG")
+        result = separate_channels(path, output_dir=tmp)
+        self.assertIn("channels_saved", result)
+        self.assertEqual(result["original_mode"], "L")
+
+
+# =========================================================================
+# IMAG-04: Enhancement
+# =========================================================================
+class TestEnhancement(unittest.TestCase):
+    """Test brightness/contrast enhancement."""
+
+    def test_brightness_increase(self):
+        """Brightness-enhanced dark image has higher mean pixel value."""
+        tmp = tempfile.mkdtemp()
+        path = create_test_png(10, 10, color=(50, 50, 50), tmp_dir=tmp)
+        result = enhance_image(path, output_dir=tmp, brightness_factor=3.0)
+
+        bright_img = Image.open(result["enhanced_images"]["brightness"])
+        bright_mean = sum(bright_img.convert("L").get_flattened_data()) / (10 * 10)
+
+        orig = Image.open(path)
+        orig_mean = sum(orig.convert("L").get_flattened_data()) / (10 * 10)
+        self.assertGreater(bright_mean, orig_mean)
+
+    def test_contrast_increase(self):
+        """Contrast-enhanced file is saved."""
+        tmp = tempfile.mkdtemp()
+        path = create_test_png(10, 10, color=(50, 50, 50), tmp_dir=tmp)
+        result = enhance_image(path, output_dir=tmp)
+        self.assertTrue(
+            os.path.exists(result["enhanced_images"]["contrast"])
+        )
+
+    def test_all_variants_saved(self):
+        """All 5 enhancement variants are produced."""
+        tmp = tempfile.mkdtemp()
+        path = create_test_png(10, 10, color=(50, 50, 50), tmp_dir=tmp)
+        result = enhance_image(path, output_dir=tmp)
+        expected_keys = {
+            "brightness", "contrast", "autocontrast", "equalized", "inverted",
+        }
+        self.assertEqual(set(result["enhanced_images"].keys()), expected_keys)
+        for p in result["enhanced_images"].values():
+            self.assertTrue(os.path.exists(p), f"Missing: {p}")
+
+    def test_custom_factors(self):
+        """Custom brightness/contrast factors are reflected in output."""
+        tmp = tempfile.mkdtemp()
+        path = create_test_png(10, 10, color=(50, 50, 50), tmp_dir=tmp)
+        result = enhance_image(
+            path, output_dir=tmp, brightness_factor=2.0, contrast_factor=4.0
+        )
+        self.assertEqual(result["factors"]["brightness"], 2.0)
+        self.assertEqual(result["factors"]["contrast"], 4.0)
+
+
+# =========================================================================
+# IMAG-05: LSB extraction
+# =========================================================================
+class TestLSBExtraction(unittest.TestCase):
+    """Test LSB steganography extraction."""
+
+    def test_lsb_on_png_returns_data(self):
+        """Extracting LSB from PNG returns bytes_extracted > 0."""
+        path = create_test_png(10, 10)
+        result = extract_lsb(path)
+        self.assertGreater(result["bytes_extracted"], 0)
+
+    def test_lsb_on_jpeg_rejected(self):
+        """JPEG is rejected with an error message."""
+        path = create_test_jpeg()
+        result = extract_lsb(path)
+        self.assertIn("error", result)
+        self.assertIn("skipped", result["error"].lower())
+
+    def test_lsb_with_hidden_text(self):
+        """LSB extraction finds text hidden in pixel LSBs."""
+        # Use a long enough string to dominate the extraction window
+        hidden = "HELLO WORLD THIS IS HIDDEN TEXT " * 5
+        path = create_png_with_lsb_text(hidden, width=200, height=200)
+        result = extract_lsb(path, num_bytes=120)
+        self.assertTrue(result["likely_contains_data"])
+        self.assertIsNotNone(result.get("extracted_text"))
+        self.assertTrue(result["extracted_text"].startswith("HELLO"))
+
+    def test_lsb_printable_ratio(self):
+        """printable_ratio is a float between 0 and 1."""
+        path = create_test_png(10, 10)
+        result = extract_lsb(path)
+        self.assertIsInstance(result["printable_ratio"], float)
+        self.assertGreaterEqual(result["printable_ratio"], 0)
+        self.assertLessEqual(result["printable_ratio"], 1)
+
+    def test_lsb_bmp_accepted(self):
+        """BMP (lossless) is accepted for LSB extraction."""
+        path = create_test_bmp()
+        result = extract_lsb(path)
+        self.assertNotIn("error", result)
+        self.assertIn("bytes_extracted", result)
+
+
+# =========================================================================
+# IMAG-06: EOF appended data detection
+# =========================================================================
+class TestEofAppendedData(unittest.TestCase):
+    """Test detection of data appended after image EOF markers."""
+
+    def test_clean_jpeg_no_appended(self):
+        """Normal JPEG has no appended data."""
+        path = create_test_jpeg()
+        result = detect_appended_data(path)
+        self.assertIsNone(result["appended_data"])
+
+    def test_jpeg_with_text_appended(self):
+        """Text after FFD9 is detected as appended text."""
+        path = create_jpeg_with_appended_data(b"SECRET COORDINATES")
+        result = detect_appended_data(path)
+        self.assertIsNotNone(result["appended_data"])
+        self.assertGreater(result["appended_bytes"], 0)
+        self.assertEqual(result["appended_data"]["type"], "text")
+        self.assertIn("SECRET", result["appended_data"]["content"])
+
+    def test_png_with_data_appended(self):
+        """Data after IEND+CRC is detected."""
+        path = create_png_with_appended_data(b"HIDDEN DATA")
+        result = detect_appended_data(path)
+        self.assertIsNotNone(result["appended_data"])
+        self.assertGreater(result["appended_bytes"], 0)
+
+    def test_jpeg_with_zip_appended(self):
+        """Zip signature after FFD9 is identified as zip_archive."""
+        path = create_jpeg_with_appended_data(b"PK\x03\x04extra zip data")
+        result = detect_appended_data(path)
+        self.assertIsNotNone(result["appended_data"])
+        self.assertEqual(result["appended_data"]["type"], "zip_archive")
+
+
+# =========================================================================
+# IMAG-07: Image diff
+# =========================================================================
+class TestImageDiff(unittest.TestCase):
+    """Test image comparison via diff."""
+
+    def test_identical_images(self):
+        """Diffing an image with itself yields zero differences."""
+        path = create_test_png(10, 10, color=(100, 100, 100))
+        tmp = tempfile.mkdtemp()
+        out = os.path.join(tmp, "diff.png")
+        result = diff_images(path, path, output_path=out)
+        self.assertTrue(result["identical"])
+        self.assertEqual(result["non_zero_pixels"], 0)
+
+    def test_different_images(self):
+        """Diffing red and blue images yields non-zero differences."""
+        red = create_test_png(10, 10, color=(255, 0, 0))
+        blue = create_test_png(10, 10, color=(0, 0, 255))
+        tmp = tempfile.mkdtemp()
+        out = os.path.join(tmp, "diff.png")
+        result = diff_images(red, blue, output_path=out)
+        self.assertFalse(result["identical"])
+        self.assertGreater(result["non_zero_pixels"], 0)
+
+    def test_diff_image_saved(self):
+        """Diff output image file exists on disk."""
+        red = create_test_png(10, 10, color=(255, 0, 0))
+        blue = create_test_png(10, 10, color=(0, 0, 255))
+        tmp = tempfile.mkdtemp()
+        out = os.path.join(tmp, "diff.png")
+        result = diff_images(red, blue, output_path=out)
+        self.assertTrue(os.path.exists(result["diff_image"]))
+
+    def test_size_mismatch_error(self):
+        """Diffing images of different sizes returns an error."""
+        small = create_test_png(10, 10)
+        large = create_test_png(20, 20)
+        result = diff_images(small, large)
+        self.assertIn("error", result)
+        self.assertIn("Size mismatch", result["error"])
 
 
 # =========================================================================
