@@ -85,7 +85,7 @@ Plans:
 Plans:
 - [x] 04-01-PLAN.md — html_extractor.py core: metadata, hint decryption, images, cipher clues, input modes (PIPE-01, PIPE-02, PIPE-04, PIPE-05)
 - [ ] 04-02-PLAN.md — html_extractor.py hidden content: comments, white-on-white, zero-width, disguised links (PIPE-03, PIPE-07)
-- [ ] 04-03-PLAN.md — image_analyzer.py: EXIF/GPS, pixels, channels, enhance, LSB, EOF, diff, dimensions (IMAG-01 through IMAG-08)
+- [x] 04-03-PLAN.md — image_analyzer.py: EXIF/GPS, pixels, channels, enhance, LSB, EOF, diff, dimensions (IMAG-01 through IMAG-08)
 
 ### Phase 5: Intelligence Layer
 **Goal**: The skill can automatically attempt all decoders against unknown input and rank results by coordinate plausibility
@@ -144,7 +144,7 @@ Note: Phases 2-3 and Phase 4 can be parallelized (Phase 4 depends on Phase 1 onl
 | 1. Coordinate Engine | 2/2 | Complete | 2026-03-31 |
 | 2. Core Ciphers | 0/3 | Planning complete | - |
 | 3. Encodings and Remaining Ciphers | 1/3 | In Progress|  |
-| 4. Page and Image Analysis | 0/3 | Planning complete | - |
+| 4. Page and Image Analysis | 2/3 | In Progress|  |
 | 5. Intelligence Layer | 0/2 | Not started | - |
 | 6. Skill Documentation | 0/2 | Not started | - |
 | 7. Integration and Cleanup | 0/2 | Not started | - |

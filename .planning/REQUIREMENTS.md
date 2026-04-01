@@ -53,14 +53,14 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Image Analysis
 
-- [ ] **IMAG-01**: Analyzer extracts EXIF metadata including GPS coordinates, author, description, comments, and date fields
-- [ ] **IMAG-02**: Analyzer extracts RGB color values at specified pixel locations and reports as hex codes
-- [ ] **IMAG-03**: Analyzer separates and saves individual R/G/B channels for inspection
-- [ ] **IMAG-04**: Analyzer adjusts brightness/contrast to reveal near-invisible text (white-on-white)
-- [ ] **IMAG-05**: Analyzer performs LSB (least significant bit) extraction on PNG images (skipping JPEGs which produce noise)
-- [ ] **IMAG-06**: Analyzer detects data appended after EOF markers in image files
-- [ ] **IMAG-07**: Analyzer diffs two images using XOR/subtract operations to reveal hidden content
-- [ ] **IMAG-08**: Analyzer reports image dimensions as potential coordinate digit sources
+- [x] **IMAG-01**: Analyzer extracts EXIF metadata including GPS coordinates, author, description, comments, and date fields
+- [x] **IMAG-02**: Analyzer extracts RGB color values at specified pixel locations and reports as hex codes
+- [x] **IMAG-03**: Analyzer separates and saves individual R/G/B channels for inspection
+- [x] **IMAG-04**: Analyzer adjusts brightness/contrast to reveal near-invisible text (white-on-white)
+- [x] **IMAG-05**: Analyzer performs LSB (least significant bit) extraction on PNG images (skipping JPEGs which produce noise)
+- [x] **IMAG-06**: Analyzer detects data appended after EOF markers in image files
+- [x] **IMAG-07**: Analyzer diffs two images using XOR/subtract operations to reveal hidden content
+- [x] **IMAG-08**: Analyzer reports image dimensions as potential coordinate digit sources
 
 ### Intelligence Layer
 
@@ -150,14 +150,14 @@ Which phases cover which requirements. Updated during roadmap creation.
 | PIPE-05 | Phase 4: Page and Image Analysis | Complete |
 | PIPE-06 | Phase 6: Skill Documentation | Pending |
 | PIPE-07 | Phase 4: Page and Image Analysis | Pending |
-| IMAG-01 | Phase 4: Page and Image Analysis | Pending |
-| IMAG-02 | Phase 4: Page and Image Analysis | Pending |
-| IMAG-03 | Phase 4: Page and Image Analysis | Pending |
-| IMAG-04 | Phase 4: Page and Image Analysis | Pending |
-| IMAG-05 | Phase 4: Page and Image Analysis | Pending |
-| IMAG-06 | Phase 4: Page and Image Analysis | Pending |
-| IMAG-07 | Phase 4: Page and Image Analysis | Pending |
-| IMAG-08 | Phase 4: Page and Image Analysis | Pending |
+| IMAG-01 | Phase 4: Page and Image Analysis | Complete |
+| IMAG-02 | Phase 4: Page and Image Analysis | Complete |
+| IMAG-03 | Phase 4: Page and Image Analysis | Complete |
+| IMAG-04 | Phase 4: Page and Image Analysis | Complete |
+| IMAG-05 | Phase 4: Page and Image Analysis | Complete |
+| IMAG-06 | Phase 4: Page and Image Analysis | Complete |
+| IMAG-07 | Phase 4: Page and Image Analysis | Complete |
+| IMAG-08 | Phase 4: Page and Image Analysis | Complete |
 | INTL-01 | Phase 5: Intelligence Layer | Pending |
 | INTL-02 | Phase 5: Intelligence Layer | Pending |
 | INTL-03 | Phase 5: Intelligence Layer | Pending |
