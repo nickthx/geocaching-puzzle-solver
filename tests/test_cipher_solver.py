@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Tests for cipher_solver.py -- Caesar/ROT-N, A1Z26, Atbash, Vigenere,
-Morse, and frequency analysis decoders plus chi-squared English frequency scoring.
+Morse, frequency analysis, Pigpen, Bacon, Rail Fence, Playfair, and Braille
+decoders plus chi-squared English frequency scoring.
 
 Covers CIPH-01 (Caesar/ROT-N), CIPH-02 (A1Z26), CIPH-03 (Atbash),
-CIPH-04 (Vigenere), CIPH-05 (Morse), CIPH-06 (Frequency Analysis).
+CIPH-04 (Vigenere), CIPH-05 (Morse), CIPH-06 (Frequency Analysis),
+CIPH-07 (Pigpen), CIPH-08 (Bacon), CIPH-09 (Rail Fence),
+CIPH-10 (Playfair), CIPH-11 (Braille).
 """
 
 import json
@@ -36,6 +39,14 @@ from cipher_solver import (
     calculate_chi_squared,
     ENGLISH_FREQ,
     frequency_analysis,
+    decode_pigpen,
+    PIGPEN_TABLE,
+    PIGPEN_REVERSE,
+    decode_bacon,
+    BACON_TABLE,
+    decode_railfence,
+    decode_playfair,
+    decode_braille,
 )
 
 
@@ -640,10 +651,10 @@ class TestFrequency(unittest.TestCase):
 
 
 # ===================================================================
-# Integration Tests -- All 6 Subcommands
+# Integration Tests -- All 11 Subcommands
 # ===================================================================
 class TestIntegration(unittest.TestCase):
-    """Integration smoke tests verifying all 6 cipher subcommands are operational."""
+    """Integration smoke tests verifying all 11 cipher subcommands are operational."""
 
     def _run_cli(self, *args):
         script = os.path.join(
@@ -701,6 +712,486 @@ class TestIntegration(unittest.TestCase):
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         data = json.loads(result.stdout)
         self.assertNotIn("not yet implemented", json.dumps(data).lower())
+
+    def test_pigpen_operational(self):
+        """pigpen subcommand outputs valid JSON with result key."""
+        result = self._run_cli("pigpen", "[A][H][I]")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["cipher_type"], "pigpen")
+        self.assertIn("result", data)
+
+    def test_bacon_operational(self):
+        """bacon subcommand outputs valid JSON with result key."""
+        result = self._run_cli("bacon", "AAAABAABABAAABB")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["cipher_type"], "bacon")
+        self.assertIn("result", data)
+
+    def test_railfence_operational(self):
+        """railfence subcommand outputs valid JSON with result key."""
+        result = self._run_cli("railfence", "WECRLTEERDSOEEFEAOCAIVDEN", "--rails", "3")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["cipher_type"], "railfence")
+        self.assertIn("result", data)
+
+    def test_playfair_operational(self):
+        """playfair subcommand outputs valid JSON with result key."""
+        result = self._run_cli("playfair", "BMNDZBXDKY", "--key", "PLAYFAIR")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["cipher_type"], "playfair")
+        self.assertIn("result", data)
+
+    def test_braille_operational(self):
+        """braille subcommand outputs valid JSON with result key."""
+        result = self._run_cli("braille", "100000110000")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["cipher_type"], "braille")
+        self.assertIn("result", data)
+
+
+# ===================================================================
+# CIPH-07  Pigpen/Masonic Tests
+# ===================================================================
+class TestPigpen(unittest.TestCase):
+    """Pigpen/Masonic cipher decoder tests."""
+
+    def test_pigpen_table_has_26_entries(self):
+        """PIGPEN_TABLE contains 26 letter mappings."""
+        self.assertEqual(len(PIGPEN_TABLE), 26)
+
+    def test_pigpen_reverse_matches_table(self):
+        """PIGPEN_REVERSE is the exact reverse of PIGPEN_TABLE."""
+        self.assertEqual(len(PIGPEN_REVERSE), len(PIGPEN_TABLE))
+        for letter, symbol in PIGPEN_TABLE.items():
+            self.assertEqual(PIGPEN_REVERSE[symbol], letter)
+
+    def test_pigpen_bracketed_notation(self):
+        """decode_pigpen('[A][H][I]') -> result 'AHI'."""
+        result = decode_pigpen("[A][H][I]")
+        self.assertEqual(result["result"], "AHI")
+        self.assertEqual(result["method"], "pigpen_bracketed")
+
+    def test_pigpen_bracketed_full_alphabet(self):
+        """decode_pigpen with all 26 bracketed letters returns full alphabet."""
+        input_text = "".join(f"[{chr(i)}]" for i in range(ord("A"), ord("Z") + 1))
+        result = decode_pigpen(input_text)
+        self.assertEqual(result["result"], "ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+
+    def test_pigpen_lowercase_bracketed(self):
+        """decode_pigpen('[a][h][i]') -> result 'AHI' (case insensitive)."""
+        result = decode_pigpen("[a][h][i]")
+        self.assertEqual(result["result"], "AHI")
+
+    def test_pigpen_returns_required_keys(self):
+        """decode_pigpen returns dict with result, method, variant, confidence."""
+        result = decode_pigpen("[A]")
+        self.assertIn("result", result)
+        self.assertIn("method", result)
+        self.assertIn("variant", result)
+        self.assertIn("confidence", result)
+        self.assertIn("unrecognized_symbols", result)
+
+    def test_pigpen_unrecognized_symbols(self):
+        """decode_pigpen with non-alpha bracketed content reports unrecognized."""
+        result = decode_pigpen("???")
+        self.assertEqual(result["result"], "")
+
+    def test_pigpen_has_warning(self):
+        """decode_pigpen returns a warning about v1 stub limitations."""
+        result = decode_pigpen("[A]")
+        self.assertIn("warning", result)
+        self.assertIn("v1 stub", result["warning"])
+
+    def test_pigpen_confidence_high_for_valid_input(self):
+        """decode_pigpen with all valid brackets -> confidence 0.9."""
+        result = decode_pigpen("[A][B][C]")
+        self.assertEqual(result["confidence"], 0.9)
+
+    def test_pigpen_direct_letter_input(self):
+        """decode_pigpen with space-separated letters uses symbolic fallback."""
+        result = decode_pigpen("A H I")
+        self.assertEqual(result["result"], "AHI")
+        self.assertEqual(result["method"], "pigpen_symbolic")
+
+    def test_cli_pigpen_json_output(self):
+        """CLI: pigpen '[A][H][I]' outputs valid JSON."""
+        script = os.path.join(
+            os.path.dirname(__file__),
+            "..", "skills", "geocaching-puzzle-solver", "scripts", "cipher_solver.py",
+        )
+        result = subprocess.run(
+            [sys.executable, script, "pigpen", "[A][H][I]"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["cipher_type"], "pigpen")
+        self.assertEqual(data["result"], "AHI")
+
+
+# ===================================================================
+# CIPH-08  Bacon Cipher Tests
+# ===================================================================
+class TestBacon(unittest.TestCase):
+    """Bacon cipher decoder tests."""
+
+    def test_bacon_table_has_26_entries(self):
+        """BACON_TABLE contains 26 entries (AAAAA through BBAAB)."""
+        self.assertEqual(len(BACON_TABLE), 26)
+
+    def test_bacon_table_first_entry(self):
+        """BACON_TABLE['AAAAA'] == 'A'."""
+        self.assertEqual(BACON_TABLE["AAAAA"], "A")
+
+    def test_bacon_table_last_entry(self):
+        """BACON_TABLE['BBAAB'] == 'Z'."""
+        self.assertEqual(BACON_TABLE["BBAAB"], "Z")
+
+    def test_bacon_decode_single_letter(self):
+        """decode_bacon('AAAAA') -> 'A'."""
+        result = decode_bacon("AAAAA")
+        self.assertEqual(result["result"], "A")
+        self.assertEqual(result["method"], "bacon")
+
+    def test_bacon_decode_hello(self):
+        """decode_bacon for HELLO (H=AABBB, E=AABAA, L=ABABB, L=ABABB, O=ABBBA)."""
+        ciphertext = "AABBBAABAAABABBABABBABBBA"
+        result = decode_bacon(ciphertext)
+        self.assertEqual(result["result"], "HELLO")
+        self.assertEqual(result["groups_decoded"], 5)
+
+    def test_bacon_decode_returns_required_keys(self):
+        """decode_bacon returns dict with result, method, groups_decoded."""
+        result = decode_bacon("AAAAA")
+        self.assertIn("result", result)
+        self.assertIn("method", result)
+        self.assertIn("groups_decoded", result)
+
+    def test_bacon_custom_pattern_hl(self):
+        """decode_bacon with --pattern 'HL': H=A, L=B."""
+        # 'HHHHH' with HL pattern -> AAAAA -> 'A'
+        result = decode_bacon("HHHHH", pattern="HL")
+        self.assertEqual(result["result"], "A")
+        self.assertEqual(result["pattern_used"], "H/L")
+
+    def test_bacon_custom_pattern_decode(self):
+        """decode_bacon('HHHHLHHLHLHHHLL') with HL -> 'BFD'."""
+        result = decode_bacon("HHHHLHHLHLHHHLL", pattern="HL")
+        self.assertEqual(result["result"], "BFD")
+
+    def test_bacon_ignores_non_pattern_chars(self):
+        """decode_bacon ignores characters not in the pattern."""
+        # 'A A A A A' with spaces -> AAAAA -> 'A'
+        result = decode_bacon("A A A A A")
+        self.assertEqual(result["result"], "A")
+
+    def test_bacon_empty_input(self):
+        """decode_bacon('') -> empty result."""
+        result = decode_bacon("")
+        self.assertEqual(result["result"], "")
+        self.assertEqual(result["groups_decoded"], 0)
+
+    def test_bacon_partial_group_ignored(self):
+        """decode_bacon with partial trailing group -> ignored."""
+        result = decode_bacon("AAAAABB")  # 5 + 2 partial
+        self.assertEqual(len(result["result"]), 1)
+
+    def test_cli_bacon_json_output(self):
+        """CLI: bacon 'AAAABAABABAAABB' outputs valid JSON."""
+        script = os.path.join(
+            os.path.dirname(__file__),
+            "..", "skills", "geocaching-puzzle-solver", "scripts", "cipher_solver.py",
+        )
+        result = subprocess.run(
+            [sys.executable, script, "bacon", "AAAABAABABAAABB"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["cipher_type"], "bacon")
+        self.assertIn("result", data)
+
+    def test_cli_bacon_custom_pattern(self):
+        """CLI: bacon with --pattern HL outputs valid JSON."""
+        script = os.path.join(
+            os.path.dirname(__file__),
+            "..", "skills", "geocaching-puzzle-solver", "scripts", "cipher_solver.py",
+        )
+        result = subprocess.run(
+            [sys.executable, script, "bacon", "HHHHH", "--pattern", "HL"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["result"], "A")
+
+
+# ===================================================================
+# CIPH-09  Rail Fence Tests
+# ===================================================================
+class TestRailFence(unittest.TestCase):
+    """Rail Fence transposition cipher decoder tests."""
+
+    def test_railfence_with_rails_3(self):
+        """decode_railfence classic example: 'WECRLTEERDSOEEFEAOCAIVDEN' with 3 rails."""
+        result = decode_railfence("WECRLTEERDSOEEFEAOCAIVDEN", rails=3)
+        self.assertEqual(result["result"], "WEAREDISCOVEREDFLEEATONCE")
+        self.assertEqual(result["method"], "railfence")
+        self.assertEqual(result["best_rails"], 3)
+
+    def test_railfence_with_rails_2(self):
+        """decode_railfence with 2 rails (simple interleave)."""
+        # Encoding "HELLOWORLD" with 2 rails: HLOOL, ELWRD -> HLOOLELWRD
+        result = decode_railfence("HLOOLELWRD", rails=2)
+        self.assertEqual(result["result"], "HELLOWORLD")
+
+    def test_railfence_returns_required_keys(self):
+        """decode_railfence returns dict with result, method, best_rails, candidates."""
+        result = decode_railfence("WECRLTEERDSOEEFEAOCAIVDEN", rails=3)
+        self.assertIn("result", result)
+        self.assertIn("method", result)
+        self.assertIn("best_rails", result)
+        self.assertIn("candidates", result)
+
+    def test_railfence_auto_detect_returns_candidates(self):
+        """decode_railfence without rails returns top 5 candidates."""
+        result = decode_railfence("WECRLTEERDSOEEFEAOCAIVDEN")
+        self.assertIn("candidates", result)
+        self.assertLessEqual(len(result["candidates"]), 5)
+        self.assertGreater(len(result["candidates"]), 0)
+
+    def test_railfence_auto_detect_candidates_have_keys(self):
+        """Each auto-detect candidate has rails, plaintext, chi_squared."""
+        result = decode_railfence("WECRLTEERDSOEEFEAOCAIVDEN")
+        for candidate in result["candidates"]:
+            self.assertIn("rails", candidate)
+            self.assertIn("plaintext", candidate)
+            self.assertIn("chi_squared", candidate)
+
+    def test_railfence_single_rail(self):
+        """decode_railfence with rails=1 returns input unchanged."""
+        result = decode_railfence("HELLO", rails=1)
+        self.assertEqual(result["result"], "HELLO")
+
+    def test_railfence_rails_equals_length(self):
+        """decode_railfence with rails >= text length returns input."""
+        result = decode_railfence("HELLO", rails=5)
+        self.assertEqual(result["result"], "HELLO")
+
+    def test_cli_railfence_with_rails(self):
+        """CLI: railfence with --rails 3 outputs valid JSON."""
+        script = os.path.join(
+            os.path.dirname(__file__),
+            "..", "skills", "geocaching-puzzle-solver", "scripts", "cipher_solver.py",
+        )
+        result = subprocess.run(
+            [sys.executable, script, "railfence", "WECRLTEERDSOEEFEAOCAIVDEN", "--rails", "3"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["cipher_type"], "railfence")
+        self.assertEqual(data["result"], "WEAREDISCOVEREDFLEEATONCE")
+
+    def test_cli_railfence_auto_detect(self):
+        """CLI: railfence without --rails outputs auto-detect candidates."""
+        script = os.path.join(
+            os.path.dirname(__file__),
+            "..", "skills", "geocaching-puzzle-solver", "scripts", "cipher_solver.py",
+        )
+        result = subprocess.run(
+            [sys.executable, script, "railfence", "WECRLTEERDSOEEFEAOCAIVDEN"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["cipher_type"], "railfence")
+        self.assertIn("candidates", data)
+        self.assertGreater(len(data["candidates"]), 1)
+
+
+# ===================================================================
+# CIPH-10  Playfair Tests
+# ===================================================================
+class TestPlayfair(unittest.TestCase):
+    """Playfair cipher decoder tests."""
+
+    def test_playfair_with_key(self):
+        """decode_playfair with known key returns decoded result."""
+        result = decode_playfair("BMNDZBXDKY", key="PLAYFAIR")
+        self.assertIn("result", result)
+        self.assertEqual(result["method"], "playfair")
+        self.assertEqual(result["key"], "PLAYFAIR")
+
+    def test_playfair_returns_required_keys_single(self):
+        """decode_playfair with key returns dict with result, method, key."""
+        result = decode_playfair("BMNDZBXDKY", key="PLAYFAIR")
+        self.assertIn("result", result)
+        self.assertIn("method", result)
+        self.assertIn("key", result)
+        self.assertIn("chi_squared", result)
+
+    def test_playfair_try_keys(self):
+        """decode_playfair with try_keys returns ranked candidates."""
+        result = decode_playfair(
+            "BMNDZBXDKY", try_keys=["PLAYFAIR", "GEOCACHE", "MYSTERY"]
+        )
+        self.assertIn("candidates", result)
+        self.assertEqual(len(result["candidates"]), 3)
+
+    def test_playfair_try_keys_ranked(self):
+        """decode_playfair try_keys results are ranked by chi-squared."""
+        result = decode_playfair(
+            "BMNDZBXDKY", try_keys=["PLAYFAIR", "GEOCACHE", "MYSTERY"]
+        )
+        for i, c in enumerate(result["candidates"]):
+            self.assertEqual(c["rank"], i + 1)
+
+    def test_playfair_try_keys_candidates_have_keys(self):
+        """Each try-keys candidate has key, plaintext, chi_squared, rank."""
+        result = decode_playfair(
+            "BMNDZBXDKY", try_keys=["PLAYFAIR", "GEOCACHE"]
+        )
+        for c in result["candidates"]:
+            self.assertIn("key", c)
+            self.assertIn("plaintext", c)
+            self.assertIn("chi_squared", c)
+            self.assertIn("rank", c)
+
+    def test_playfair_no_key_returns_error(self):
+        """decode_playfair with no key or try_keys returns error."""
+        result = decode_playfair("BMNDZBXDKY")
+        self.assertIn("error", result)
+
+    def test_playfair_j_treated_as_i(self):
+        """decode_playfair treats J as I in the grid."""
+        # Any key with J should work the same as with I
+        result_j = decode_playfair("ABCD", key="JTEST")
+        result_i = decode_playfair("ABCD", key="ITEST")
+        self.assertEqual(result_j["result"], result_i["result"])
+
+    def test_cli_playfair_with_key(self):
+        """CLI: playfair with --key outputs valid JSON."""
+        script = os.path.join(
+            os.path.dirname(__file__),
+            "..", "skills", "geocaching-puzzle-solver", "scripts", "cipher_solver.py",
+        )
+        result = subprocess.run(
+            [sys.executable, script, "playfair", "BMNDZBXDKY", "--key", "PLAYFAIR"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["cipher_type"], "playfair")
+        self.assertIn("result", data)
+
+    def test_cli_playfair_try_keys(self):
+        """CLI: playfair with --try-keys outputs ranked candidates."""
+        script = os.path.join(
+            os.path.dirname(__file__),
+            "..", "skills", "geocaching-puzzle-solver", "scripts", "cipher_solver.py",
+        )
+        result = subprocess.run(
+            [sys.executable, script, "playfair", "BMNDZBXDKY",
+             "--try-keys", "PLAYFAIR", "GEOCACHE", "MYSTERY"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["cipher_type"], "playfair")
+        self.assertIn("candidates", data)
+        self.assertEqual(len(data["candidates"]), 3)
+
+
+# ===================================================================
+# CIPH-11  Braille Tests
+# ===================================================================
+class TestBraille(unittest.TestCase):
+    """Braille decoder (v1 stub) tests."""
+
+    def test_braille_decode_a(self):
+        """decode_braille('100000') -> 'A'."""
+        result = decode_braille("100000")
+        self.assertEqual(result["result"], "A")
+
+    def test_braille_decode_b(self):
+        """decode_braille('110000') -> 'B'."""
+        result = decode_braille("110000")
+        self.assertEqual(result["result"], "B")
+
+    def test_braille_decode_ab(self):
+        """decode_braille('100000110000') -> 'AB'."""
+        result = decode_braille("100000110000")
+        self.assertEqual(result["result"], "AB")
+
+    def test_braille_decode_c_through_e(self):
+        """decode_braille maps C, D, E correctly."""
+        result_c = decode_braille("100100")
+        self.assertEqual(result_c["result"], "C")
+        result_d = decode_braille("100110")
+        self.assertEqual(result_d["result"], "D")
+        result_e = decode_braille("100010")
+        self.assertEqual(result_e["result"], "E")
+
+    def test_braille_returns_required_keys(self):
+        """decode_braille returns dict with result, method, warning, todo."""
+        result = decode_braille("100000")
+        self.assertIn("result", result)
+        self.assertIn("method", result)
+        self.assertIn("warning", result)
+        self.assertIn("todo", result)
+
+    def test_braille_warning_is_v1_stub(self):
+        """decode_braille warning clearly states v1 stub."""
+        result = decode_braille("100000")
+        self.assertIn("v1 stub", result["warning"])
+
+    def test_braille_todo_mentions_full_mapping(self):
+        """decode_braille todo mentions 64-entry mapping table."""
+        result = decode_braille("100000")
+        self.assertIn("64-entry", result["todo"])
+
+    def test_braille_unknown_pattern_returns_question_mark(self):
+        """decode_braille with unknown 6-bit pattern -> '?'."""
+        result = decode_braille("000000")
+        self.assertEqual(result["result"], "?")
+
+    def test_braille_ignores_non_binary_chars(self):
+        """decode_braille strips non-0/1 characters from input."""
+        result = decode_braille("1 0 0 0 0 0")
+        self.assertEqual(result["result"], "A")
+
+    def test_braille_empty_input(self):
+        """decode_braille('') -> empty result."""
+        result = decode_braille("")
+        self.assertEqual(result["result"], "")
+
+    def test_braille_method_is_braille(self):
+        """decode_braille method field is 'braille'."""
+        result = decode_braille("100000")
+        self.assertEqual(result["method"], "braille")
+
+    def test_cli_braille_json_output(self):
+        """CLI: braille '100000110000' outputs valid JSON with AB."""
+        script = os.path.join(
+            os.path.dirname(__file__),
+            "..", "skills", "geocaching-puzzle-solver", "scripts", "cipher_solver.py",
+        )
+        result = subprocess.run(
+            [sys.executable, script, "braille", "100000110000"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["cipher_type"], "braille")
+        self.assertEqual(data["result"], "AB")
+        self.assertIn("warning", data)
+        self.assertIn("todo", data)
 
 
 if __name__ == "__main__":
