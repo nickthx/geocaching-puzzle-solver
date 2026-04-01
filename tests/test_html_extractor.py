@@ -2,7 +2,8 @@
 """Tests for html_extractor.py -- Geocaching page HTML parser.
 
 Covers PIPE-01 (metadata extraction), PIPE-02 (ROT13 hint decryption),
-PIPE-04 (image URL extraction), PIPE-05 (cipher clue detection).
+PIPE-03 (hidden content detection), PIPE-04 (image URL extraction),
+PIPE-05 (cipher clue detection), PIPE-07 (hidden link detection).
 """
 
 import json
@@ -29,9 +30,12 @@ from html_extractor import (
     decrypt_hint,
     extract_images,
     detect_cipher_clues,
+    detect_zero_width,
     extract_from_html,
     ELEMENT_MAP,
     CIPHER_KEYWORDS,
+    ZERO_WIDTH_CHARS,
+    HIDDEN_STYLE_PATTERNS,
 )
 
 SCRIPT = os.path.join(os.path.abspath(SCRIPTS_DIR), "html_extractor.py")
@@ -88,6 +92,50 @@ MINIMAL_PAGE_HTML = """\
 <body>
 <span id="ctl00_ContentBody_CacheName">Simple Cache</span>
 <span id="ctl00_ContentBody_CoordInfoLinkControl1_uxCoordInfoCode">GC99999</span>
+</body>
+</html>
+"""
+
+# ---------------------------------------------------------------------------
+# Hidden content HTML fixture for PIPE-03 and PIPE-07 tests
+# ---------------------------------------------------------------------------
+
+HIDDEN_CONTENT_HTML = """\
+<html>
+<body>
+<span id="ctl00_ContentBody_CacheName">Hidden Content Cache</span>
+<span id="ctl00_ContentBody_CoordInfoLinkControl1_uxCoordInfoCode">GC55555</span>
+<!-- This is a secret clue -->
+<!-- /container -->
+<!--[if IE]><p>old browser</p><![endif]-->
+<!-- end cache details -->
+<span id="ctl00_ContentBody_ShortDescription">
+  <p>Short desc here.</p>
+</span>
+<span id="ctl00_ContentBody_LongDescription">
+  <p>Welcome to the puzzle!</p>
+  <span style="color:white">hidden text here</span>
+  <span style="color:#ffffff"> </span>
+  <span style="color:#ffffff">hex hidden text</span>
+  <a href="http://clue.example.com" style="display:none">secret link</a>
+  <a href="http://normal.example.com">Normal Link</a>
+  <a href="http://opacity.example.com" style="opacity:0">invisible opacity</a>
+  <a href="http://tiny.example.com" style="font-size:0px">tiny link</a>
+  <p>Hello\u200b\u200c\u200b\u200c\u200b\u200c\u200b\u200cWorld</p>
+</span>
+</body>
+</html>
+"""
+
+NO_HIDDEN_CONTENT_HTML = """\
+<html>
+<body>
+<span id="ctl00_ContentBody_CacheName">Clean Cache</span>
+<span id="ctl00_ContentBody_CoordInfoLinkControl1_uxCoordInfoCode">GC11111</span>
+<span id="ctl00_ContentBody_LongDescription">
+  <p>Just a normal description with no tricks.</p>
+  <a href="http://visible.example.com">Visible Link</a>
+</span>
 </body>
 </html>
 """
@@ -335,6 +383,197 @@ class TestGracefulDegradation(unittest.TestCase):
         self.assertIn("gc_code", result["fields_found"])
         self.assertNotIn("difficulty", result["fields_found"])
         self.assertNotIn("terrain", result["fields_found"])
+
+
+class TestHiddenContentDetection(unittest.TestCase):
+    """PIPE-03: Detect hidden content in HTML source."""
+
+    def setUp(self):
+        self.result = extract_from_html(HIDDEN_CONTENT_HTML)
+
+    def test_hidden_content_key_exists(self):
+        """extract_from_html output includes 'hidden_content' key as a list."""
+        self.assertIn("hidden_content", self.result)
+        self.assertIsInstance(self.result["hidden_content"], list)
+
+    def test_html_comment_extracted(self):
+        """Non-boilerplate HTML comment is captured as hidden_content."""
+        comments = [
+            h for h in self.result["hidden_content"]
+            if h["type"] == "html_comment"
+        ]
+        contents = [c["content"] for c in comments]
+        self.assertIn("This is a secret clue", contents)
+
+    def test_boilerplate_comment_ignored(self):
+        """Boilerplate comments (/, [if, end) are NOT in hidden_content."""
+        comments = [
+            h for h in self.result["hidden_content"]
+            if h["type"] == "html_comment"
+        ]
+        contents = [c["content"] for c in comments]
+        for boilerplate in ["/container", "end cache details"]:
+            self.assertNotIn(boilerplate, contents)
+
+    def test_white_text_detected(self):
+        """White text (color:white) is detected as hidden_content."""
+        white = [
+            h for h in self.result["hidden_content"]
+            if h["type"] == "white_text"
+        ]
+        contents = [w["content"] for w in white]
+        self.assertIn("hidden text here", contents)
+
+    def test_empty_white_element_ignored(self):
+        """Whitespace-only white-styled elements are NOT in hidden_content."""
+        white = [
+            h for h in self.result["hidden_content"]
+            if h["type"] == "white_text"
+        ]
+        for entry in white:
+            self.assertTrue(
+                entry["content"].strip(),
+                "Empty white text should not be in hidden_content",
+            )
+
+    def test_white_text_hex_color(self):
+        """White text via color:#ffffff is also detected."""
+        white = [
+            h for h in self.result["hidden_content"]
+            if h["type"] == "white_text"
+        ]
+        contents = [w["content"] for w in white]
+        self.assertIn("hex hidden text", contents)
+
+    def test_zero_width_detected(self):
+        """Zero-width characters in description produce hidden_content entry."""
+        zw = [
+            h for h in self.result["hidden_content"]
+            if h["type"] == "zero_width_chars"
+        ]
+        self.assertTrue(len(zw) > 0, "Expected zero_width_chars entry")
+
+    def test_zero_width_count(self):
+        """Zero-width analysis reports correct count."""
+        zw = [
+            h for h in self.result["hidden_content"]
+            if h["type"] == "zero_width_chars"
+        ]
+        self.assertTrue(len(zw) > 0)
+        analysis = zw[0]["analysis"]
+        self.assertTrue(analysis["found"])
+        self.assertEqual(analysis["count"], 8)
+
+    def test_zero_width_binary_decode(self):
+        """Zero-width ZWSP/ZWNJ pattern attempts binary decode."""
+        # The pattern \u200b\u200c\u200b\u200c\u200b\u200c\u200b\u200c
+        # = 0,1,0,1,0,1,0,1 = 0b01010101 = 85 = 'U'
+        zw = [
+            h for h in self.result["hidden_content"]
+            if h["type"] == "zero_width_chars"
+        ]
+        self.assertTrue(len(zw) > 0)
+        analysis = zw[0]["analysis"]
+        self.assertIn("binary_decode_attempt", analysis)
+        # Should decode to 'U' (0b01010101 = 85)
+        if analysis["binary_decode_attempt"] is not None:
+            self.assertIn("U", analysis["binary_decode_attempt"])
+
+    def test_no_hidden_content_returns_empty_list(self):
+        """Page with no hidden content returns empty hidden_content list."""
+        result = extract_from_html(NO_HIDDEN_CONTENT_HTML)
+        self.assertIn("hidden_content", result)
+        self.assertEqual(result["hidden_content"], [])
+
+    def test_zero_width_detect_function_no_findings(self):
+        """detect_zero_width on clean text returns found=False."""
+        result = detect_zero_width("Hello World, no special chars")
+        self.assertFalse(result["found"])
+        self.assertEqual(result["count"], 0)
+
+    def test_zero_width_detect_function_positions(self):
+        """detect_zero_width returns position info for each char."""
+        text = "AB\u200bCD"
+        result = detect_zero_width(text)
+        self.assertTrue(result["found"])
+        self.assertEqual(result["count"], 1)
+        self.assertEqual(result["positions"][0]["position"], 2)
+        self.assertIn("U+200B", result["positions"][0]["char"])
+
+    def test_zero_width_single_zwj_in_emoji_ignored(self):
+        """A single ZWJ in emoji context is not flagged as hidden.
+
+        Per Pitfall 6: single ZWJ in emoji sequences is normal.
+        We test that a lone ZWJ surrounded by emoji does not produce
+        a zero_width_chars entry in extract_from_html output.
+        """
+        # Family emoji uses ZWJ: person + ZWJ + person
+        emoji_html = (
+            '<span id="ctl00_ContentBody_LongDescription">'
+            '<p>\U0001f468\u200d\U0001f469</p>'
+            '</span>'
+        )
+        result = extract_from_html(emoji_html)
+        zw = [
+            h for h in result["hidden_content"]
+            if h["type"] == "zero_width_chars"
+        ]
+        # A single ZWJ in emoji context should not be flagged
+        self.assertEqual(len(zw), 0)
+
+
+class TestHiddenLinkDetection(unittest.TestCase):
+    """PIPE-07: Detect hidden hyperlinks."""
+
+    def setUp(self):
+        self.result = extract_from_html(HIDDEN_CONTENT_HTML)
+
+    def test_display_none_link_detected(self):
+        """display:none link is detected as hidden_link."""
+        links = [
+            h for h in self.result["hidden_content"]
+            if h["type"] == "hidden_link"
+        ]
+        hrefs = [l["href"] for l in links]
+        self.assertIn("http://clue.example.com", hrefs)
+
+    def test_opacity_zero_link_detected(self):
+        """opacity:0 link is detected as hidden_link."""
+        links = [
+            h for h in self.result["hidden_content"]
+            if h["type"] == "hidden_link"
+        ]
+        hrefs = [l["href"] for l in links]
+        self.assertIn("http://opacity.example.com", hrefs)
+
+    def test_font_size_zero_link_detected(self):
+        """font-size:0 link is detected as hidden_link."""
+        links = [
+            h for h in self.result["hidden_content"]
+            if h["type"] == "hidden_link"
+        ]
+        hrefs = [l["href"] for l in links]
+        self.assertIn("http://tiny.example.com", hrefs)
+
+    def test_normal_link_not_flagged(self):
+        """Normal visible links are NOT flagged as hidden."""
+        links = [
+            h for h in self.result["hidden_content"]
+            if h["type"] == "hidden_link"
+        ]
+        hrefs = [l["href"] for l in links]
+        self.assertNotIn("http://normal.example.com", hrefs)
+
+    def test_hidden_link_includes_href(self):
+        """Hidden link entries have 'href' key with URL."""
+        links = [
+            h for h in self.result["hidden_content"]
+            if h["type"] == "hidden_link"
+        ]
+        self.assertTrue(len(links) > 0)
+        for link in links:
+            self.assertIn("href", link)
+            self.assertTrue(link["href"].startswith("http"))
 
 
 if __name__ == "__main__":
