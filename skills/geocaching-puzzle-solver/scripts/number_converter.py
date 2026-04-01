@@ -110,13 +110,79 @@ def convert_number(from_format, to_format, input_text, is_encode):
 
 
 def convert_base64(encode_input, decode_input):
-    """Encode to or decode from Base64."""
-    return {"result": "placeholder"}
+    """Encode to or decode from Base64.
+
+    Args:
+        encode_input: Text to encode (or None).
+        decode_input: Base64 string to decode (or None).
+
+    Returns:
+        Dict with 'result' and 'operation'.
+    """
+    if encode_input:
+        encoded = base64.b64encode(
+            encode_input.encode("utf-8")
+        ).decode("ascii")
+        return {"result": encoded, "operation": "encode"}
+    elif decode_input:
+        try:
+            decoded = base64.b64decode(decode_input).decode("utf-8")
+            return {"result": decoded, "operation": "decode"}
+        except Exception as e:
+            raise ValueError(f"Invalid Base64 input: {e}")
+    else:
+        raise ValueError("Must provide either --encode or --decode")
+
+
+# ===================================================================
+# Roman Numeral Constants
+# ===================================================================
+
+ROMAN_VALUES = [
+    (1000, "M"), (900, "CM"), (500, "D"), (400, "CD"),
+    (100, "C"), (90, "XC"), (50, "L"), (40, "XL"),
+    (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I"),
+]
 
 
 def convert_roman(number, roman_str):
-    """Convert between integers and Roman numerals."""
-    return {"result": "placeholder"}
+    """Convert between integers and Roman numerals.
+
+    Args:
+        number: Integer to encode (or None).
+        roman_str: Roman numeral string to decode (or None).
+
+    Returns:
+        Dict with 'result' and 'operation'.
+    """
+    if number is not None:
+        # Encode: integer -> Roman numeral
+        if number <= 0 or number >= 4000:
+            raise ValueError("Number must be between 1 and 3999")
+        remaining = number
+        result = ""
+        for value, numeral in ROMAN_VALUES:
+            count, remaining = divmod(remaining, value)
+            result += numeral * count
+        return {"result": result, "operation": "encode", "number": number}
+
+    elif roman_str is not None:
+        # Decode: Roman numeral -> integer
+        roman_str = roman_str.upper().strip()
+        result = 0
+        i = 0
+        for value, numeral in ROMAN_VALUES:
+            while roman_str[i : i + len(numeral)] == numeral:
+                result += value
+                i += len(numeral)
+
+        if i != len(roman_str):
+            raise ValueError(f"Invalid Roman numeral: {roman_str}")
+
+        return {"result": result, "operation": "decode", "roman": roman_str}
+
+    else:
+        raise ValueError("Must provide either --encode or --decode")
 
 
 def decode_t9(input_str):
