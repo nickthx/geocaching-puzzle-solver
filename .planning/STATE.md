@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 03-01-PLAN.md
-last_updated: "2026-04-01T02:49:52.631Z"
+stopped_at: Completed 03-02-PLAN.md
+last_updated: "2026-04-01T02:55:43.726Z"
 last_activity: 2026-04-01
 progress:
   total_phases: 7
   completed_phases: 2
   total_plans: 8
-  completed_plans: 6
+  completed_plans: 7
   percent: 0
 ---
 
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-03-31)
 ## Current Position
 
 Phase: 03 (encodings-and-remaining-ciphers) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Status: Ready to execute
 Last activity: 2026-04-01
 
@@ -58,6 +58,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 02 P02 | 8min | 2 tasks | 2 files |
 | Phase 02 P03 | 9min | 1 tasks | 2 files |
 | Phase 03 P01 | 15min | 5 tasks | 2 files |
+| Phase 03 P02 | 9min | 6 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -87,6 +88,10 @@ Recent decisions affecting current work:
 - [Phase 03]: Explicit --encode/--decode flags for bidirectional conversions (D-04 to D-08)
 - [Phase 03]: All lookup tables embedded as Python dict constants; no external data files
 - [Phase 03]: Semaphore v1 uses angle-pair notation lookup rather than pure stub
+- [Phase 03]: Pigpen uses bracketed notation [A]-[Z]; image-based recognition deferred to v2
+- [Phase 03]: Bacon cipher supports custom A/B pattern mapping for steganographic variants
+- [Phase 03]: Braille v1 expanded to full A-Z (26 entries) beyond planned 5-entry demo
+- [Phase 03]: New subcommands use positional text arg for brevity; old subcommands keep --text flag
 
 ### Pending Todos
 
@@ -98,6 +103,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-01T02:49:52.619Z
-Stopped at: Completed 03-01-PLAN.md
+Last session: 2026-04-01T02:55:43.715Z
+Stopped at: Completed 03-02-PLAN.md
 Resume file: None

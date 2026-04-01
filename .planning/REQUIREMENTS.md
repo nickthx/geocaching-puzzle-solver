@@ -25,11 +25,11 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **CIPH-04**: Solver decodes Vigenere with support for key guessing from page context (title, owner, bolded words)
 - [x] **CIPH-05**: Solver decodes Morse code from multiple input formats (./-, 0/1, dit/dah, word separators)
 - [x] **CIPH-06**: Solver decodes generic substitution ciphers using frequency analysis
-- [ ] **CIPH-07**: Solver identifies and decodes Pigpen/Masonic cipher including Templar variants
-- [ ] **CIPH-08**: Solver decodes Bacon cipher by detecting two-typeface patterns (bold/italic/font differences)
-- [ ] **CIPH-09**: Solver decodes Rail Fence transposition trying 2-10 rails automatically
-- [ ] **CIPH-10**: Solver decodes Playfair cipher with keyword guessing from page context
-- [ ] **CIPH-11**: Solver decodes Braille from dot patterns and binary representation
+- [x] **CIPH-07**: Solver identifies and decodes Pigpen/Masonic cipher including Templar variants
+- [x] **CIPH-08**: Solver decodes Bacon cipher by detecting two-typeface patterns (bold/italic/font differences)
+- [x] **CIPH-09**: Solver decodes Rail Fence transposition trying 2-10 rails automatically
+- [x] **CIPH-10**: Solver decodes Playfair cipher with keyword guessing from page context
+- [x] **CIPH-11**: Solver decodes Braille from dot patterns and binary representation
 
 ### Encoding Suite
 
@@ -130,11 +130,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CIPH-04 | Phase 2: Core Ciphers | Complete |
 | CIPH-05 | Phase 2: Core Ciphers | Complete |
 | CIPH-06 | Phase 2: Core Ciphers | Complete |
-| CIPH-07 | Phase 3: Encodings and Remaining Ciphers | Pending |
-| CIPH-08 | Phase 3: Encodings and Remaining Ciphers | Pending |
-| CIPH-09 | Phase 3: Encodings and Remaining Ciphers | Pending |
-| CIPH-10 | Phase 3: Encodings and Remaining Ciphers | Pending |
-| CIPH-11 | Phase 3: Encodings and Remaining Ciphers | Pending |
+| CIPH-07 | Phase 3: Encodings and Remaining Ciphers | Complete |
+| CIPH-08 | Phase 3: Encodings and Remaining Ciphers | Complete |
+| CIPH-09 | Phase 3: Encodings and Remaining Ciphers | Complete |
+| CIPH-10 | Phase 3: Encodings and Remaining Ciphers | Complete |
+| CIPH-11 | Phase 3: Encodings and Remaining Ciphers | Complete |
 | ENCD-01 | Phase 3: Encodings and Remaining Ciphers | Complete |
 | ENCD-02 | Phase 3: Encodings and Remaining Ciphers | Complete |
 | ENCD-03 | Phase 3: Encodings and Remaining Ciphers | Complete |
