@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: verifying
-stopped_at: Phase 3 context gathered
-last_updated: "2026-04-01T01:54:25.000Z"
-last_activity: 2026-03-31
+status: executing
+stopped_at: Completed 03-01-PLAN.md
+last_updated: "2026-04-01T02:49:52.631Z"
+last_activity: 2026-04-01
 progress:
   total_phases: 7
   completed_phases: 2
-  total_plans: 5
-  completed_plans: 5
+  total_plans: 8
+  completed_plans: 6
   percent: 0
 ---
 
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-31)
 
 **Core value:** Given a geocaching puzzle URL, Claude Code can identify the puzzle type and produce valid final coordinates without human hand-holding for straightforward ciphers and substitution puzzles.
-**Current focus:** Phase 02 — core-ciphers
+**Current focus:** Phase 03 — encodings-and-remaining-ciphers
 
 ## Current Position
 
-Phase: 3
-Plan: Not started
-Status: Phase complete — ready for verification
-Last activity: 2026-03-31
+Phase: 03 (encodings-and-remaining-ciphers) — EXECUTING
+Plan: 2 of 3
+Status: Ready to execute
+Last activity: 2026-04-01
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -57,6 +57,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 02 P01 | 18min | 1 tasks | 2 files |
 | Phase 02 P02 | 8min | 2 tasks | 2 files |
 | Phase 02 P03 | 9min | 1 tasks | 2 files |
+| Phase 03 P01 | 15min | 5 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -83,6 +84,9 @@ Recent decisions affecting current work:
 - [Phase 02]: MORSE_TABLE uses code-to-letter mapping direction for decode-primary use case
 - [Phase 02]: Frequency analysis maps ciphertext letters to English frequency order using Counter.most_common() -- simple and effective for monoalphabetic substitution
 - [Phase 02]: cipher_solver.py at 805 lines exceeds 500-line guideline; refactoring to package deferred as architectural decision
+- [Phase 03]: Explicit --encode/--decode flags for bidirectional conversions (D-04 to D-08)
+- [Phase 03]: All lookup tables embedded as Python dict constants; no external data files
+- [Phase 03]: Semaphore v1 uses angle-pair notation lookup rather than pure stub
 
 ### Pending Todos
 
@@ -94,6 +98,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-01T01:54:24.990Z
-Stopped at: Phase 3 context gathered
-Resume file: .planning/phases/03-encodings-and-remaining-ciphers/03-CONTEXT.md
+Last session: 2026-04-01T02:49:52.619Z
+Stopped at: Completed 03-01-PLAN.md
+Resume file: None

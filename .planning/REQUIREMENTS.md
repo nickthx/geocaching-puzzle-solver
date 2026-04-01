@@ -33,14 +33,14 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Encoding Suite
 
-- [ ] **ENCD-01**: Converter handles ASCII, binary (8-bit groups), hexadecimal, and octal bidirectionally
-- [ ] **ENCD-02**: Converter decodes Base64 (detecting = or == padding)
-- [ ] **ENCD-03**: Converter parses and generates Roman numerals
-- [ ] **ENCD-04**: Converter decodes Phone Keypad / T9 multi-tap encoding
-- [ ] **ENCD-05**: Converter maps Periodic Table element symbols and atomic numbers to letters
-- [ ] **ENCD-06**: Converter computes Word Value / Gematria sums (A=1...Z=26)
-- [ ] **ENCD-07**: Converter decodes Semaphore flag positions to letters
-- [ ] **ENCD-08**: Converter decodes NATO Phonetic Alphabet to letters
+- [x] **ENCD-01**: Converter handles ASCII, binary (8-bit groups), hexadecimal, and octal bidirectionally
+- [x] **ENCD-02**: Converter decodes Base64 (detecting = or == padding)
+- [x] **ENCD-03**: Converter parses and generates Roman numerals
+- [x] **ENCD-04**: Converter decodes Phone Keypad / T9 multi-tap encoding
+- [x] **ENCD-05**: Converter maps Periodic Table element symbols and atomic numbers to letters
+- [x] **ENCD-06**: Converter computes Word Value / Gematria sums (A=1...Z=26)
+- [x] **ENCD-07**: Converter decodes Semaphore flag positions to letters
+- [x] **ENCD-08**: Converter decodes NATO Phonetic Alphabet to letters
 
 ### Coordinate Handling
 
@@ -135,14 +135,14 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CIPH-09 | Phase 3: Encodings and Remaining Ciphers | Pending |
 | CIPH-10 | Phase 3: Encodings and Remaining Ciphers | Pending |
 | CIPH-11 | Phase 3: Encodings and Remaining Ciphers | Pending |
-| ENCD-01 | Phase 3: Encodings and Remaining Ciphers | Pending |
-| ENCD-02 | Phase 3: Encodings and Remaining Ciphers | Pending |
-| ENCD-03 | Phase 3: Encodings and Remaining Ciphers | Pending |
-| ENCD-04 | Phase 3: Encodings and Remaining Ciphers | Pending |
-| ENCD-05 | Phase 3: Encodings and Remaining Ciphers | Pending |
-| ENCD-06 | Phase 3: Encodings and Remaining Ciphers | Pending |
-| ENCD-07 | Phase 3: Encodings and Remaining Ciphers | Pending |
-| ENCD-08 | Phase 3: Encodings and Remaining Ciphers | Pending |
+| ENCD-01 | Phase 3: Encodings and Remaining Ciphers | Complete |
+| ENCD-02 | Phase 3: Encodings and Remaining Ciphers | Complete |
+| ENCD-03 | Phase 3: Encodings and Remaining Ciphers | Complete |
+| ENCD-04 | Phase 3: Encodings and Remaining Ciphers | Complete |
+| ENCD-05 | Phase 3: Encodings and Remaining Ciphers | Complete |
+| ENCD-06 | Phase 3: Encodings and Remaining Ciphers | Complete |
+| ENCD-07 | Phase 3: Encodings and Remaining Ciphers | Complete |
+| ENCD-08 | Phase 3: Encodings and Remaining Ciphers | Complete |
 | PIPE-01 | Phase 4: Page and Image Analysis | Pending |
 | PIPE-02 | Phase 4: Page and Image Analysis | Pending |
 | PIPE-03 | Phase 4: Page and Image Analysis | Pending |

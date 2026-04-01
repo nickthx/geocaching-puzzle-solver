@@ -67,7 +67,7 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 03-01-PLAN.md — Core numeric encodings: ASCII, binary, hex, octal, Base64, Roman numerals (ENCD-01, ENCD-02, ENCD-03)
+- [x] 03-01-PLAN.md — Core numeric encodings: ASCII, binary, hex, octal, Base64, Roman numerals (ENCD-01, ENCD-02, ENCD-03)
 - [ ] 03-02-PLAN.md — Specialty decoders: T9, Periodic Table, Word Value, Semaphore, NATO (ENCD-04, ENCD-05, ENCD-06, ENCD-07, ENCD-08)
 - [ ] 03-03-PLAN.md — Extended cipher subcommands: Pigpen, Bacon, Rail Fence, Playfair, Braille (CIPH-07, CIPH-08, CIPH-09, CIPH-10, CIPH-11)
 
@@ -143,7 +143,7 @@ Note: Phases 2-3 and Phase 4 can be parallelized (Phase 4 depends on Phase 1 onl
 |-------|----------------|--------|-----------|
 | 1. Coordinate Engine | 2/2 | Complete | 2026-03-31 |
 | 2. Core Ciphers | 0/3 | Planning complete | - |
-| 3. Encodings and Remaining Ciphers | 0/3 | Planning complete | - |
+| 3. Encodings and Remaining Ciphers | 1/3 | In Progress|  |
 | 4. Page and Image Analysis | 0/3 | Not started | - |
 | 5. Intelligence Layer | 0/2 | Not started | - |
 | 6. Skill Documentation | 0/2 | Not started | - |
