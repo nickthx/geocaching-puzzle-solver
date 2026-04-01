@@ -74,17 +74,16 @@ Plans:
 ### Phase 4: Page and Image Analysis
 **Goal**: User can extract puzzle content from geocaching.com pages and analyze images for hidden data
 **Depends on**: Phase 1
-**Requirements**: PIPE-01, PIPE-02, PIPE-03, PIPE-04, PIPE-05, PIPE-06, PIPE-07, IMAG-01, IMAG-02, IMAG-03, IMAG-04, IMAG-05, IMAG-06, IMAG-07, IMAG-08
+**Requirements**: PIPE-01, PIPE-02, PIPE-03, PIPE-04, PIPE-05, PIPE-07, IMAG-01, IMAG-02, IMAG-03, IMAG-04, IMAG-05, IMAG-06, IMAG-07, IMAG-08
 **Success Criteria** (what must be TRUE):
   1. Running html_extractor.py against a geocaching.com page HTML file extracts title, GC code, difficulty/terrain, owner, description text, hint (auto-decrypted from ROT13), image URLs, and attributes
   2. Running html_extractor.py detects hidden HTML comments, white-on-white text, zero-width characters, and disguised hyperlinks in cache page source
-  3. The skill supports browser-first input (Claude reads authenticated pages in Chrome) and falls back gracefully to paste/file input when browser is unavailable
-  4. Running image_analyzer.py against an image extracts EXIF metadata including GPS coordinates, separates RGB channels, adjusts brightness/contrast, performs LSB extraction (PNG only), detects EOF-appended data, and diffs two images
-  5. Running image_analyzer.py reports pixel color values as hex codes and image dimensions as potential coordinate sources
+  3. Running image_analyzer.py against an image extracts EXIF metadata including GPS coordinates, separates RGB channels, adjusts brightness/contrast, performs LSB extraction (PNG only), detects EOF-appended data, and diffs two images
+  4. Running image_analyzer.py reports pixel color values as hex codes and image dimensions as potential coordinate sources
 **Plans**: 3 plans
 
 Plans:
-- [ ] 04-01-PLAN.md — html_extractor.py core: metadata, hint decryption, images, cipher clues, input modes (PIPE-01, PIPE-02, PIPE-04, PIPE-05, PIPE-06)
+- [ ] 04-01-PLAN.md — html_extractor.py core: metadata, hint decryption, images, cipher clues, input modes (PIPE-01, PIPE-02, PIPE-04, PIPE-05)
 - [ ] 04-02-PLAN.md — html_extractor.py hidden content: comments, white-on-white, zero-width, disguised links (PIPE-03, PIPE-07)
 - [ ] 04-03-PLAN.md — image_analyzer.py: EXIF/GPS, pixels, channels, enhance, LSB, EOF, diff, dimensions (IMAG-01 through IMAG-08)
 
@@ -106,13 +105,14 @@ Plans:
 ### Phase 6: Skill Documentation
 **Goal**: The skill folder contains all reference files needed for Claude to execute the full solve workflow without external instructions
 **Depends on**: Phase 5
-**Requirements**: DOCS-01, DOCS-02, DOCS-03, DOCS-04, DOCS-05, DOCS-06
+**Requirements**: DOCS-01, DOCS-02, DOCS-03, DOCS-04, DOCS-05, DOCS-06, PIPE-06
 **Success Criteria** (what must be TRUE):
   1. SKILL.md instructs Claude through a 5-phase workflow (Recon, Identify, Solve, Validate, Report) with clear decision points and script invocations
   2. puzzle-types.md documents all supported cipher/encoding types with identification signals, solving approach, tool references, and common gotchas
   3. tools.md catalogs every Python script with its CLI interface, accepted arguments, output format, and example invocations
   4. session-template.md provides a working document that tracks solve progress and produces a standardized output block (cache name, GC code, puzzle type, method, coordinates, Google Maps link, confidence)
   5. README.md documents how to invoke the skill, example prompts, and known limitations
+  6. SKILL.md documents the browser-first input workflow (Claude reads authenticated pages in Chrome, saves HTML, invokes html_extractor.py --file) with paste/file fallback when browser is unavailable
 **Plans**: TBD
 
 Plans:
