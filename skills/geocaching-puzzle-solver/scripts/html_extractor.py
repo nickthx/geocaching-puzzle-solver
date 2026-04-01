@@ -1,35 +1,20 @@
 #!/usr/bin/env python3
 """html_extractor.py -- Extract puzzle content from geocaching.com pages.
 
-Parses saved geocaching.com HTML pages to extract metadata, descriptions,
-hints (ROT13 decrypted), image URLs, and cipher clues from title/GC code.
-
-Subcommands:
-    extract    Parse HTML and extract metadata, content, hint, images, cipher clues
-
-Usage:
-    python html_extractor.py extract --file saved_page.html
-    python html_extractor.py extract --text "<html>..."
-
-Output: JSON to stdout.
+Parses geocaching.com HTML to extract metadata, descriptions, hints (ROT13),
+image URLs, cipher clues, and hidden content (comments, white text, zero-width
+chars, disguised links). Usage: python html_extractor.py extract --file page.html
 """
 
 from __future__ import annotations
 
 import argparse
 import codecs
-import html
 import json
 import os
-import re
 import sys
 from html.parser import HTMLParser
 from urllib.parse import urljoin
-
-
-# ===================================================================
-# Constants
-# ===================================================================
 
 ELEMENT_MAP: dict[str, str] = {
     "ctl00_ContentBody_CacheName": "cache_name",
@@ -82,19 +67,41 @@ _TRACKING_PATTERNS: list[str] = [
     "/stats/img",
 ]
 
+# Zero-width Unicode characters used in steganography (PIPE-03)
+ZERO_WIDTH_CHARS: dict[str, str] = {
+    "\u200b": "ZWSP (Zero Width Space)",
+    "\u200c": "ZWNJ (Zero Width Non-Joiner)",
+    "\u200d": "ZWJ (Zero Width Joiner)",
+    "\u200e": "LRM (Left-to-Right Mark)",
+    "\u200f": "RLM (Right-to-Left Mark)",
+    "\u202c": "PDF (Pop Directional Formatting)",
+    "\ufeff": "BOM (Byte Order Mark)",
+    "\u2060": "WJ (Word Joiner)",
+}
 
-# ===================================================================
-# GeocachePageParser
-# ===================================================================
+# CSS patterns that indicate hidden content (PIPE-03, PIPE-07)
+HIDDEN_STYLE_PATTERNS: list[str] = [
+    "display:none",
+    "visibility:hidden",
+    "font-size:0",
+    "color:#ffffff",
+    "color:white",
+    "opacity:0",
+]
+
+# White text CSS patterns (subset of HIDDEN_STYLE_PATTERNS)
+_WHITE_TEXT_PATTERNS: list[str] = [
+    "color:white",
+    "color:#ffffff",
+    "color:#fff",
+]
+
+_BOILERPLATE_COMMENT_PREFIXES: tuple[str, ...] = ("/", "[if", "end ", "#")
+
 
 class GeocachePageParser(HTMLParser):
-    """Parse geocaching.com cache detail page HTML.
+    """Parse geocaching.com cache detail page HTML."""
 
-    Extracts metadata (title, GC code, D/T, owner), content
-    (descriptions, hint), and image URLs from known element IDs.
-    """
-
-    # Void elements that do not have end tags -- do not increment depth
     _VOID_ELEMENTS = frozenset({
         "area", "base", "br", "col", "embed", "hr", "img", "input",
         "link", "meta", "param", "source", "track", "wbr",
@@ -105,11 +112,14 @@ class GeocachePageParser(HTMLParser):
         self.base_url = base_url
         self.result: dict[str, str | None] = {}
         self.images: list[str] = []
+        self.hidden_content: list[dict] = []
         self._current_field: str | None = None
         self._capture_depth: int = 0
         self._captured_text: list[str] = []
         self._fields_found: list[str] = []
         self._in_description: bool = False
+        self._hidden_text_capturing: bool = False
+        self._hidden_text_parts: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attr_dict = dict(attrs)
@@ -140,11 +150,40 @@ class GeocachePageParser(HTMLParser):
             if alt and self._capture_depth > 0:
                 self._captured_text.append(alt)
 
+        # Detect hidden links (PIPE-07)
+        style = attr_dict.get("style", "") or ""
+        if tag == "a":
+            href = attr_dict.get("href", "") or ""
+            if href and self._is_hidden_style(style):
+                self.hidden_content.append({
+                    "type": "hidden_link",
+                    "href": href,
+                    "style": style,
+                })
+
+        # Detect white text start (PIPE-03)
+        if style and self._is_white_text_style(style):
+            self._hidden_text_capturing = True
+            self._hidden_text_parts = []
+
     def handle_data(self, data: str) -> None:
         if self._capture_depth > 0:
             self._captured_text.append(data)
+        if self._hidden_text_capturing:
+            self._hidden_text_parts.append(data)
 
     def handle_endtag(self, tag: str) -> None:
+        # Finalize white text capture on any end tag
+        if self._hidden_text_capturing:
+            text = "".join(self._hidden_text_parts).strip()
+            if text:
+                self.hidden_content.append({
+                    "type": "white_text",
+                    "content": text,
+                })
+            self._hidden_text_capturing = False
+            self._hidden_text_parts = []
+
         if self._capture_depth > 0:
             self._capture_depth -= 1
             if self._capture_depth == 0 and self._current_field is not None:
@@ -158,74 +197,56 @@ class GeocachePageParser(HTMLParser):
                 self._current_field = None
                 self._captured_text = []
 
+    def handle_comment(self, data: str) -> None:
+        """Capture non-boilerplate HTML comments as hidden content (PIPE-03)."""
+        stripped = data.strip()
+        if not stripped:
+            return
+        if stripped.startswith(_BOILERPLATE_COMMENT_PREFIXES):
+            return
+        self.hidden_content.append({
+            "type": "html_comment",
+            "content": stripped,
+        })
 
-# ===================================================================
-# Helper Functions
-# ===================================================================
+    @staticmethod
+    def _is_hidden_style(style: str) -> bool:
+        n = style.lower().replace(" ", "")
+        return any(p in n for p in HIDDEN_STYLE_PATTERNS)
+
+    @staticmethod
+    def _is_white_text_style(style: str) -> bool:
+        n = style.lower().replace(" ", "")
+        return any(p in n for p in _WHITE_TEXT_PATTERNS)
+
+
+# -- Helper Functions --------------------------------------------------
 
 def decrypt_hint(encrypted_text: str) -> str | None:
-    """Decrypt a ROT13-encoded geocaching hint.
-
-    Args:
-        encrypted_text: ROT13-encoded hint text from the cache page.
-
-    Returns:
-        Decrypted plaintext string, or None if input is empty/whitespace.
-    """
+    """Decrypt a ROT13-encoded geocaching hint."""
     if not encrypted_text or not encrypted_text.strip():
         return None
     return codecs.decode(encrypted_text.strip(), "rot_13")
 
 
 def extract_images(parser_images: list[str], base_url: str = "") -> list[str]:
-    """Deduplicate and filter image URLs.
-
-    Removes tracking pixels and duplicates while preserving order.
-
-    Args:
-        parser_images: Raw list of image URLs from the parser.
-        base_url: Base URL for resolving relative paths (already resolved by parser).
-
-    Returns:
-        Deduplicated, filtered list of image URLs.
-    """
+    """Deduplicate and filter image URLs, removing tracking pixels."""
     seen: set[str] = set()
     result: list[str] = []
-
     for url in parser_images:
-        # Skip tracking pixels
         url_lower = url.lower()
-        if any(pattern in url_lower for pattern in _TRACKING_PATTERNS):
+        if any(p in url_lower for p in _TRACKING_PATTERNS):
             continue
-
-        # Deduplicate
         if url not in seen:
             seen.add(url)
             result.append(url)
-
     return result
 
 
 def detect_cipher_clues(
-    title: str,
-    gc_code: str,
-    owner: str = "",
-    description: str = "",
+    title: str, gc_code: str, owner: str = "", description: str = "",
 ) -> list[dict[str, str]]:
-    """Detect cipher references in cache title, GC code, and owner name.
-
-    Scans the provided text fields for keywords that suggest which cipher
-    type might be used in the puzzle.
-
-    Args:
-        title: Cache title/name.
-        gc_code: GC code identifier.
-        owner: Cache owner name.
-        description: Optional description text (not used for primary detection).
-
-    Returns:
-        List of clue dicts with 'cipher', 'keyword', and 'source' fields.
-    """
+    """Detect cipher keyword references in title, GC code, and owner."""
     clues: list[dict[str, str]] = []
 
     # Build search targets with source tracking
@@ -264,24 +285,59 @@ def detect_cipher_clues(
     return clues
 
 
+def detect_zero_width(text: str) -> dict:
+    """Detect zero-width Unicode chars; attempt ZWSP/ZWNJ binary decode."""
+    findings: list[dict] = []
+    for i, char in enumerate(text):
+        if char in ZERO_WIDTH_CHARS:
+            context_start = max(0, i - 10)
+            context_end = min(len(text), i + 11)
+            context = text[context_start:context_end].replace(char, "[ZW]")
+            findings.append({
+                "position": i,
+                "char": f"U+{ord(char):04X}",
+                "name": ZERO_WIDTH_CHARS[char],
+                "context": context,
+            })
+
+    if not findings:
+        return {"found": False, "count": 0}
+
+    # Attempt binary decode (common zero-width steganography pattern)
+    zw_chars = [text[f["position"]] for f in findings]
+    binary_attempt = _try_zw_binary_decode(zw_chars)
+
+    return {
+        "found": True,
+        "count": len(findings),
+        "positions": findings,
+        "binary_decode_attempt": binary_attempt,
+    }
+
+
+def _try_zw_binary_decode(chars: list[str]) -> str | None:
+    """Decode zero-width chars as binary (ZWSP=0, ZWNJ=1); None if noise."""
+    bit_map = {"\u200b": "0", "\u200c": "1"}
+    bits = "".join(bit_map.get(c, "") for c in chars)
+
+    if len(bits) < 8:
+        return None
+
+    try:
+        byte_list = [int(bits[i:i + 8], 2) for i in range(0, len(bits) - 7, 8)]
+        printable = [b for b in byte_list if 32 <= b < 127]
+        if len(printable) / len(byte_list) < 0.7:
+            return None
+        text = "".join(chr(b) for b in byte_list if 32 <= b < 127)
+        return text if len(text) > 0 else None
+    except ValueError:
+        return None
+
+
 def extract_from_html(
-    html_content: str,
-    base_url: str = "",
-    source_mode: str = "file",
+    html_content: str, base_url: str = "", source_mode: str = "file",
 ) -> dict:
-    """Extract all structured data from geocaching.com page HTML.
-
-    This is the main entry point for HTML extraction. It runs the parser,
-    decrypts the hint, collects images, and detects cipher clues.
-
-    Args:
-        html_content: Raw HTML string from a geocaching.com cache page.
-        base_url: Base URL for resolving relative image URLs.
-        source_mode: Input mode identifier ('file' or 'text').
-
-    Returns:
-        Dict with all extracted fields, images, cipher clues, and metadata.
-    """
+    """Parse geocaching.com HTML and return structured extraction result."""
     parser = GeocachePageParser(base_url)
     parser.feed(html_content)
 
@@ -307,6 +363,27 @@ def extract_from_html(
         result.get("placed_by") or "",
     )
 
+    # Detect zero-width characters in description text (PIPE-03)
+    hidden_content = list(parser.hidden_content)
+    desc_text = " ".join(
+        filter(None, [
+            parser.result.get("short_description"),
+            parser.result.get("long_description"),
+        ])
+    )
+    if desc_text:
+        zw_result = detect_zero_width(desc_text)
+        if zw_result["found"]:
+            # Pitfall 6: skip if only a single ZWJ (emoji context)
+            if not (zw_result["count"] == 1
+                    and zw_result["positions"][0]["char"] == "U+200D"):
+                hidden_content.append({
+                    "type": "zero_width_chars",
+                    "analysis": zw_result,
+                })
+
+    result["hidden_content"] = hidden_content
+
     # Add metadata
     result["fields_found"] = list(parser._fields_found)
     result["source_mode"] = source_mode
@@ -315,51 +392,19 @@ def extract_from_html(
     return result
 
 
-# ===================================================================
-# CLI Entry Point
-# ===================================================================
-
 def main() -> None:
-    """Parse CLI arguments and run the extract subcommand."""
-    top_parser = argparse.ArgumentParser(
-        prog="html_extractor",
-        description="Extract puzzle content from geocaching.com pages.",
-    )
-    subparsers = top_parser.add_subparsers(dest="command")
-
-    # extract subcommand
-    extract_parser = subparsers.add_parser(
-        "extract",
-        help="Parse HTML and extract metadata, content, hint, images, cipher clues",
-    )
-    input_group = extract_parser.add_mutually_exclusive_group()
-    input_group.add_argument(
-        "--file",
-        type=str,
-        help="Path to saved HTML file",
-    )
-    input_group.add_argument(
-        "--text",
-        type=str,
-        help="Inline HTML string",
-    )
-    extract_parser.add_argument(
-        "--base-url",
-        type=str,
-        default="",
-        help="Base URL for resolving relative image URLs",
-    )
-
-    args = top_parser.parse_args()
-
+    """CLI entry point for html_extractor."""
+    ap = argparse.ArgumentParser(prog="html_extractor")
+    sub = ap.add_subparsers(dest="command")
+    ep = sub.add_parser("extract", help="Extract metadata, content, hidden items")
+    grp = ep.add_mutually_exclusive_group()
+    grp.add_argument("--file", type=str, help="Path to saved HTML file")
+    grp.add_argument("--text", type=str, help="Inline HTML string")
+    ep.add_argument("--base-url", type=str, default="", help="Base URL for images")
+    args = ap.parse_args()
     if args.command != "extract":
-        top_parser.print_help()
+        ap.print_help()
         sys.exit(1)
-
-    # Determine input source
-    html_content: str
-    source_mode: str
-
     if args.file:
         if not os.path.isfile(args.file):
             print(f"Error: file not found: {args.file}", file=sys.stderr)
@@ -371,18 +416,9 @@ def main() -> None:
         html_content = args.text
         source_mode = "text"
     else:
-        print(
-            "Error: either --file or --text is required",
-            file=sys.stderr,
-        )
+        print("Error: either --file or --text is required", file=sys.stderr)
         sys.exit(1)
-
-    result = extract_from_html(
-        html_content,
-        base_url=args.base_url,
-        source_mode=source_mode,
-    )
-
+    result = extract_from_html(html_content, base_url=args.base_url, source_mode=source_mode)
     print(json.dumps(result, indent=2, ensure_ascii=False))
 
 
