@@ -32,7 +32,7 @@ import sys
 
 
 # ===================================================================
-# Stub converter functions (replaced in Tasks 2-4)
+# Number Format Conversions (ENCD-01)
 # ===================================================================
 
 def convert_number(from_format, to_format, input_text, is_encode):
@@ -185,29 +185,250 @@ def convert_roman(number, roman_str):
         raise ValueError("Must provide either --encode or --decode")
 
 
+# ===================================================================
+# T9 Phone Keypad (ENCD-04)
+# ===================================================================
+
+T9_KEYPAD = {
+    "2": "ABC", "3": "DEF", "4": "GHI", "5": "JKL",
+    "6": "MNO", "7": "PQRS", "8": "TUV", "9": "WXYZ",
+}
+
+
 def decode_t9(input_str):
-    """Decode T9 phone keypad multi-tap input."""
-    return {"candidates": []}
+    """Decode T9 phone keypad multi-tap input.
+
+    Input format: space-separated digit groups where the digit
+    identifies the key and the repeat count selects the letter.
+    Example: "44 33 555 555 6" -> "HELLO"
+
+    Args:
+        input_str: Space-separated T9 digit groups.
+
+    Returns:
+        Dict with 'result' and 'input'.
+    """
+    groups = input_str.split()
+    result = ""
+    for group in groups:
+        if not group.isdigit():
+            raise ValueError(f"Non-digit in T9 input: {group}")
+        digit = group[0]
+        count = len(group)
+        if digit not in T9_KEYPAD:
+            raise ValueError(f"Invalid T9 key: {digit}")
+        letters = T9_KEYPAD[digit]
+        idx = (count - 1) % len(letters)
+        result += letters[idx]
+    return {"result": result, "input": input_str}
+
+
+# ===================================================================
+# Periodic Table (ENCD-05)
+# ===================================================================
+
+PERIODIC_TABLE = {
+    "H": 1, "He": 2, "Li": 3, "Be": 4, "B": 5, "C": 6, "N": 7,
+    "O": 8, "F": 9, "Ne": 10, "Na": 11, "Mg": 12, "Al": 13,
+    "Si": 14, "P": 15, "S": 16, "Cl": 17, "Ar": 18, "K": 19,
+    "Ca": 20, "Sc": 21, "Ti": 22, "V": 23, "Cr": 24, "Mn": 25,
+    "Fe": 26, "Co": 27, "Ni": 28, "Cu": 29, "Zn": 30, "Ga": 31,
+    "Ge": 32, "As": 33, "Se": 34, "Br": 35, "Kr": 36, "Rb": 37,
+    "Sr": 38, "Y": 39, "Zr": 40, "Nb": 41, "Mo": 42, "Tc": 43,
+    "Ru": 44, "Rh": 45, "Pd": 46, "Ag": 47, "Cd": 48, "In": 49,
+    "Sn": 50, "Sb": 51, "Te": 52, "I": 53, "Xe": 54, "Cs": 55,
+    "Ba": 56, "La": 57, "Ce": 58, "Pr": 59, "Nd": 60, "Pm": 61,
+    "Sm": 62, "Eu": 63, "Gd": 64, "Tb": 65, "Dy": 66, "Ho": 67,
+    "Er": 68, "Tm": 69, "Yb": 70, "Lu": 71, "Hf": 72, "Ta": 73,
+    "W": 74, "Re": 75, "Os": 76, "Ir": 77, "Pt": 78, "Au": 79,
+    "Hg": 80, "Tl": 81, "Pb": 82, "Bi": 83, "Po": 84, "At": 85,
+    "Rn": 86, "Fr": 87, "Ra": 88, "Ac": 89, "Th": 90, "Pa": 91,
+    "U": 92, "Np": 93, "Pu": 94, "Am": 95, "Cm": 96, "Bk": 97,
+    "Cf": 98, "Es": 99, "Fm": 100, "Md": 101, "No": 102,
+    "Lr": 103, "Rf": 104, "Db": 105, "Sg": 106, "Bh": 107,
+    "Hs": 108, "Mt": 109, "Ds": 110, "Rg": 111, "Cn": 112,
+    "Nh": 113, "Fl": 114, "Mc": 115, "Lv": 116, "Ts": 117,
+    "Og": 118,
+}
 
 
 def decode_periodic(input_str):
-    """Decode element symbols or atomic numbers to letters."""
-    return {"result": ""}
+    """Decode element symbols or atomic numbers to letters.
 
+    Atomic numbers 1-26 map to A-Z. Two input modes:
+    - Element symbols (e.g., "H He Li" -> "ABc" based on atomic number)
+    - Atomic numbers (e.g., "8 5 12 12 15" -> "HELLO")
+
+    Args:
+        input_str: Space-separated element symbols or atomic numbers.
+
+    Returns:
+        Dict with 'result' and 'method'.
+    """
+    parts = input_str.split()
+
+    # Attempt symbol decode first
+    symbol_results = []
+    all_symbols = True
+    for part in parts:
+        cap = part.capitalize()
+        if cap in PERIODIC_TABLE:
+            atomic_num = PERIODIC_TABLE[cap]
+            if 1 <= atomic_num <= 26:
+                symbol_results.append(chr(ord("A") + atomic_num - 1))
+            else:
+                symbol_results.append(f"[{part}={atomic_num}]")
+        else:
+            all_symbols = False
+            break
+
+    if all_symbols and len(symbol_results) == len(parts):
+        return {"result": "".join(symbol_results), "method": "symbols"}
+
+    # Attempt atomic number decode
+    number_results = []
+    for part in parts:
+        if part.isdigit():
+            num = int(part)
+            if 1 <= num <= 26:
+                number_results.append(chr(ord("A") + num - 1))
+            else:
+                number_results.append(f"[{num}]")
+        else:
+            number_results.append(f"[{part}]")
+
+    return {"result": "".join(number_results), "method": "atomic_numbers"}
+
+
+# ===================================================================
+# Gematria / Word Value (ENCD-06)
+# ===================================================================
 
 def compute_gematria(input_str):
-    """Compute A=1, B=2, ..., Z=26 sum for text."""
-    return {"value": 0, "breakdown": {}}
+    """Compute A=1, B=2, ..., Z=26 sum for text.
+
+    Non-alphabetic characters are ignored. Case-insensitive.
+
+    Args:
+        input_str: Text to compute word value for.
+
+    Returns:
+        Dict with 'value', 'breakdown', and 'text'.
+    """
+    text = input_str.upper()
+    total = 0
+    breakdown = {}
+    for char in text:
+        if "A" <= char <= "Z":
+            value = ord(char) - ord("A") + 1
+            breakdown[char] = breakdown.get(char, 0) + value
+            total += value
+    return {"value": total, "breakdown": breakdown, "text": input_str}
+
+
+# ===================================================================
+# Semaphore (ENCD-07) -- stub for v1
+# ===================================================================
+
+SEMAPHORE_POSITIONS = {
+    "45,90": "A", "0,90": "B", "315,90": "C", "270,90": "D",
+    "90,270": "E", "90,315": "F", "90,0": "G", "0,45": "H",
+    "315,45": "I", "0,270": "J", "45,0": "K", "45,315": "L",
+    "45,270": "M", "45,225": "N", "315,0": "O", "0,0": "P",
+    "0,315": "Q", "0,270": "R", "0,225": "S", "315,0": "T",
+    "315,315": "U", "270,225": "V", "315,270": "W",
+    "315,225": "X", "270,0": "Y", "225,0": "Z",
+}
 
 
 def decode_semaphore(input_str):
-    """Decode semaphore flag positions."""
-    return {"result": ""}
+    """Decode semaphore flag positions.
+
+    Input format: semicolon-separated angle pairs (e.g.,
+    "45,90;0,90;315,90" -> "ABC"). This is a v1 stub with basic
+    angle-pair lookup; full implementation would support direction
+    names ("up-left,right") as well.
+
+    Args:
+        input_str: Semicolon-separated angle pairs or raw text.
+
+    Returns:
+        Dict with 'result' and optionally 'warning'.
+    """
+    # Try parsing as angle pairs
+    if "," in input_str:
+        pairs = input_str.split(";")
+        result = ""
+        for pair in pairs:
+            pair = pair.strip()
+            if pair in SEMAPHORE_POSITIONS:
+                result += SEMAPHORE_POSITIONS[pair]
+            else:
+                result += "?"
+        return {"result": result, "input": input_str}
+
+    return {
+        "result": "",
+        "warning": (
+            "Semaphore decoding requires angle-pair input format "
+            "(e.g., '45,90;0,90'). Pass semicolon-separated "
+            "angle pairs for each letter."
+        ),
+        "input": input_str,
+    }
+
+
+# ===================================================================
+# NATO Phonetic Alphabet (ENCD-08)
+# ===================================================================
+
+NATO_ALPHABET = {
+    "A": "ALFA", "B": "BRAVO", "C": "CHARLIE", "D": "DELTA",
+    "E": "ECHO", "F": "FOXTROT", "G": "GOLF", "H": "HOTEL",
+    "I": "INDIA", "J": "JULIETT", "K": "KILO", "L": "LIMA",
+    "M": "MIKE", "N": "NOVEMBER", "O": "OSCAR", "P": "PAPA",
+    "Q": "QUEBEC", "R": "ROMEO", "S": "SIERRA", "T": "TANGO",
+    "U": "UNIFORM", "V": "VICTOR", "W": "WHISKEY", "X": "XRAY",
+    "Y": "YANKEE", "Z": "ZULU",
+}
+
+# Reverse mapping for decode
+_NATO_REVERSE = {v: k for k, v in NATO_ALPHABET.items()}
 
 
 def convert_nato(encode_input, decode_input):
-    """Convert between text and NATO phonetic alphabet."""
-    return {"result": ""}
+    """Convert between text and NATO phonetic alphabet.
+
+    Args:
+        encode_input: Text to convert to NATO words (or None).
+        decode_input: NATO words to convert back to text (or None).
+
+    Returns:
+        Dict with 'result' and 'operation'.
+    """
+    if encode_input:
+        words = []
+        for c in encode_input.upper():
+            if c in NATO_ALPHABET:
+                words.append(NATO_ALPHABET[c])
+            elif c == " ":
+                words.append("/")
+            else:
+                words.append(c)
+        return {"result": " ".join(words), "operation": "encode"}
+    elif decode_input:
+        words = decode_input.upper().split()
+        result = ""
+        for w in words:
+            if w in _NATO_REVERSE:
+                result += _NATO_REVERSE[w]
+            elif w == "/":
+                result += " "
+            else:
+                result += "?"
+        return {"result": result, "operation": "decode"}
+    else:
+        raise ValueError("Must provide either --encode or --decode")
 
 
 # ===================================================================
