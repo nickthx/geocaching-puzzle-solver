@@ -9,11 +9,11 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Pipeline & Page Analysis
 
-- [ ] **PIPE-01**: Skill extracts puzzle description text, title, GC code, difficulty/terrain, owner name, and attributes from a geocaching.com page via browser automation
-- [ ] **PIPE-02**: Skill decrypts ROT13 hint automatically as first analysis step
+- [x] **PIPE-01**: Skill extracts puzzle description text, title, GC code, difficulty/terrain, owner name, and attributes from a geocaching.com page via browser automation
+- [x] **PIPE-02**: Skill decrypts ROT13 hint automatically as first analysis step
 - [ ] **PIPE-03**: Skill detects hidden content in HTML source (comments, white-on-white text, zero-width characters)
-- [ ] **PIPE-04**: Skill extracts all image URLs from the cache page for downstream analysis
-- [ ] **PIPE-05**: Skill analyzes title and GC code for cipher clues (anagrams, cipher name references, thematic hints)
+- [x] **PIPE-04**: Skill extracts all image URLs from the cache page for downstream analysis
+- [x] **PIPE-05**: Skill analyzes title and GC code for cipher clues (anagrams, cipher name references, thematic hints)
 - [ ] **PIPE-06**: Skill supports browser-first input mode (Claude in Chrome reads authenticated pages) with paste/file fallback when browser fails
 - [ ] **PIPE-07**: Skill detects hidden hyperlinks disguised as plain text or images
 
@@ -143,11 +143,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ENCD-06 | Phase 3: Encodings and Remaining Ciphers | Complete |
 | ENCD-07 | Phase 3: Encodings and Remaining Ciphers | Complete |
 | ENCD-08 | Phase 3: Encodings and Remaining Ciphers | Complete |
-| PIPE-01 | Phase 4: Page and Image Analysis | Pending |
-| PIPE-02 | Phase 4: Page and Image Analysis | Pending |
+| PIPE-01 | Phase 4: Page and Image Analysis | Complete |
+| PIPE-02 | Phase 4: Page and Image Analysis | Complete |
 | PIPE-03 | Phase 4: Page and Image Analysis | Pending |
-| PIPE-04 | Phase 4: Page and Image Analysis | Pending |
-| PIPE-05 | Phase 4: Page and Image Analysis | Pending |
+| PIPE-04 | Phase 4: Page and Image Analysis | Complete |
+| PIPE-05 | Phase 4: Page and Image Analysis | Complete |
 | PIPE-06 | Phase 6: Skill Documentation | Pending |
 | PIPE-07 | Phase 4: Page and Image Analysis | Pending |
 | IMAG-01 | Phase 4: Page and Image Analysis | Pending |
