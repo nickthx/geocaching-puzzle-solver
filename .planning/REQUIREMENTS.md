@@ -148,7 +148,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | PIPE-03 | Phase 4: Page and Image Analysis | Pending |
 | PIPE-04 | Phase 4: Page and Image Analysis | Pending |
 | PIPE-05 | Phase 4: Page and Image Analysis | Pending |
-| PIPE-06 | Phase 4: Page and Image Analysis | Pending |
+| PIPE-06 | Phase 6: Skill Documentation | Pending |
 | PIPE-07 | Phase 4: Page and Image Analysis | Pending |
 | IMAG-01 | Phase 4: Page and Image Analysis | Pending |
 | IMAG-02 | Phase 4: Page and Image Analysis | Pending |
