@@ -36,8 +36,77 @@ import sys
 # ===================================================================
 
 def convert_number(from_format, to_format, input_text, is_encode):
-    """Convert between ASCII, binary, hex, octal."""
-    return {"result": "placeholder", "format": to_format}
+    """Convert between ASCII, binary, hex, octal.
+
+    Args:
+        from_format: Source format ('ascii', 'binary', 'hex', 'octal').
+        to_format: Target format ('ascii', 'binary', 'hex', 'octal').
+        input_text: The input string to convert.
+        is_encode: True if --encode was used, False if --decode.
+
+    Returns:
+        Dict with 'result', 'from_format', 'to_format', 'byte_count'.
+    """
+    # Step 1: Normalize input to bytes
+    if from_format == "ascii":
+        try:
+            data_bytes = input_text.encode("ascii")
+        except UnicodeEncodeError:
+            raise ValueError(
+                f"Input contains non-ASCII characters: {input_text}"
+            )
+
+    elif from_format == "binary":
+        bits = input_text.replace(" ", "").replace("\n", "")
+        if len(bits) % 8 != 0:
+            raise ValueError(
+                f"Binary input must be multiple of 8 bits, got {len(bits)}"
+            )
+        byte_list = [int(bits[i : i + 8], 2) for i in range(0, len(bits), 8)]
+        data_bytes = bytes(byte_list)
+
+    elif from_format == "hex":
+        try:
+            data_bytes = binascii.unhexlify(input_text.replace(" ", ""))
+        except binascii.Error as e:
+            raise ValueError(f"Invalid hex input: {e}")
+
+    elif from_format == "octal":
+        octals = input_text.split()
+        try:
+            byte_list = [int(o, 8) for o in octals]
+        except ValueError:
+            raise ValueError(f"Invalid octal input: {input_text}")
+        data_bytes = bytes(byte_list)
+
+    else:
+        raise ValueError(f"Unknown from_format: {from_format}")
+
+    # Step 2: Convert bytes to target format
+    if to_format == "ascii":
+        try:
+            result = data_bytes.decode("ascii")
+        except UnicodeDecodeError:
+            raise ValueError("Bytes cannot be decoded as ASCII")
+
+    elif to_format == "binary":
+        result = " ".join(format(byte, "08b") for byte in data_bytes)
+
+    elif to_format == "hex":
+        result = binascii.hexlify(data_bytes).decode("ascii").upper()
+
+    elif to_format == "octal":
+        result = " ".join(format(byte, "03o") for byte in data_bytes)
+
+    else:
+        raise ValueError(f"Unknown to_format: {to_format}")
+
+    return {
+        "result": result,
+        "from_format": from_format,
+        "to_format": to_format,
+        "byte_count": len(data_bytes),
+    }
 
 
 def convert_base64(encode_input, decode_input):
