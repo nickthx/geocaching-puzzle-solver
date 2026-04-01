@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """cipher_solver.py -- Decode common geocaching ciphers.
 
-Subcommands: caesar, a1z26, atbash, vigenere, morse, frequency
+Subcommands: caesar, a1z26, atbash, vigenere, morse, frequency,
+             pigpen, bacon, railfence, playfair, braille
 
 Usage:
     python cipher_solver.py caesar --text "URYYB"
@@ -9,6 +10,11 @@ Usage:
     python cipher_solver.py a1z26 --text "8 5 12 12 15"
     python cipher_solver.py a1z26 --text "19 22 15 15 12" --variant reversed
     python cipher_solver.py atbash --text "SVOOL"
+    python cipher_solver.py pigpen "[A][H][I]"
+    python cipher_solver.py bacon "AAAABAABABAAABB"
+    python cipher_solver.py railfence "WECRLTEERDSOEEFEAOCAIVDEN" --rails 3
+    python cipher_solver.py playfair "BMNDZBXDKYBEJVDMUIXMMNUVIF" --key "PLAYFAIR"
+    python cipher_solver.py braille "100000110000"
 
 Output: JSON to stdout.
 """
@@ -578,6 +584,519 @@ def frequency_analysis(ciphertext: str) -> dict:
 
 
 # ===================================================================
+# Pigpen / Masonic Cipher Decoder
+# ===================================================================
+
+# Standard Pigpen mapping: bracketed notation -> letter
+# The Pigpen cipher maps letters to geometric shapes based on a grid.
+# We support bracketed notation like [A], [B], etc. as well as Unicode
+# box-drawing symbols and a reverse lookup from common notations.
+PIGPEN_TABLE: dict[str, str] = {
+    "A": "J",   "B": "KL",  "C": "NOP",
+    # Standard grid 1 (no dots): A-I map to 3x3 grid
+    # Standard grid 2 (with dots): J-R map to 3x3 grid
+    # X grid (no dots): S, T, U, V
+    # X grid (with dots): W, X, Y, Z
+}
+
+# Full Pigpen lookup: letter -> symbolic representation
+# Using bracketed text notation since Unicode Pigpen symbols are not standardized
+PIGPEN_TABLE = {
+    "A": "_|",   "B": "|_|",  "C": "|_",
+    "D": "_|.",  "E": "|_|.", "F": "|_.",
+    "G": " |",   "H": "| |",  "I": "| ",
+    "J": "_|*",  "K": "|_|*", "L": "|_*",
+    "M": "_|**", "N": "|_|**","O": "|_**",
+    "P": " |*",  "Q": "| |*", "R": "| *",
+    "S": "/\\",  "T": "\\/",  "U": "<>",
+    "V": "><",   "W": "/\\*", "X": "\\/*",
+    "Y": "<>*",  "Z": "><*",
+}
+
+# Reverse lookup: representation -> letter
+PIGPEN_REVERSE: dict[str, str] = {v: k for k, v in PIGPEN_TABLE.items()}
+
+
+def decode_pigpen(ciphertext: str, variant: str = "standard") -> dict:
+    """Decode Pigpen/Masonic cipher from bracketed notation.
+
+    Supports bracketed notation like ``[A][H][I]`` where each bracket
+    contains the letter label from the Pigpen grid.  Also attempts to
+    parse comma-separated or space-separated symbol descriptions.
+
+    This is a v1 stub that handles bracketed letter notation reliably.
+    Full Unicode/image-based Pigpen recognition requires Phase 5
+    intelligence layer.
+
+    Args:
+        ciphertext: Pigpen-encoded text in bracketed notation or
+                    symbolic representation.
+        variant: Grid variant (default: 'standard').
+
+    Returns:
+        Dict with keys: result, method, variant, confidence,
+        unrecognized_symbols.
+    """
+    result_chars: list[str] = []
+    unrecognized: list[str] = []
+
+    # Try bracketed notation first: [A], [B], etc.
+    bracketed = re.findall(r"\[([A-Za-z])\]", ciphertext)
+    if bracketed:
+        for letter in bracketed:
+            upper = letter.upper()
+            if upper in PIGPEN_TABLE:
+                result_chars.append(upper)
+            else:
+                unrecognized.append(f"[{letter}]")
+        confidence = 0.9 if not unrecognized else 0.5
+        return {
+            "result": "".join(result_chars),
+            "method": "pigpen_bracketed",
+            "variant": variant,
+            "confidence": confidence,
+            "unrecognized_symbols": unrecognized,
+            "warning": "v1 stub: only bracketed notation [A]-[Z] is supported; "
+                       "image-based Pigpen recognition requires future enhancement",
+        }
+
+    # Try symbolic representation lookup
+    # Split on spaces or commas
+    tokens = re.split(r"[,\s]+", ciphertext.strip())
+    for token in tokens:
+        token = token.strip()
+        if not token:
+            continue
+        if token.upper() in PIGPEN_TABLE:
+            result_chars.append(token.upper())
+        elif token in PIGPEN_REVERSE:
+            result_chars.append(PIGPEN_REVERSE[token])
+        else:
+            unrecognized.append(token)
+
+    confidence = 0.7 if not unrecognized else 0.3
+
+    return {
+        "result": "".join(result_chars),
+        "method": "pigpen_symbolic",
+        "variant": variant,
+        "confidence": confidence,
+        "unrecognized_symbols": unrecognized,
+        "warning": "v1 stub: only bracketed notation [A]-[Z] and direct letter input "
+                   "supported; image-based Pigpen recognition requires future enhancement",
+    }
+
+
+# ===================================================================
+# Bacon Cipher Decoder
+# ===================================================================
+
+BACON_TABLE: dict[str, str] = {
+    "AAAAA": "A", "AAAAB": "B", "AAABA": "C", "AAABB": "D",
+    "AABAA": "E", "AABAB": "F", "AABBA": "G", "AABBB": "H",
+    "ABAAA": "I", "ABAAB": "J", "ABABA": "K", "ABABB": "L",
+    "ABBAA": "M", "ABBAB": "N", "ABBBA": "O", "ABBBB": "P",
+    "BAAAA": "Q", "BAAAB": "R", "BAABA": "S", "BAABB": "T",
+    "BABAA": "U", "BABAB": "V", "BABBA": "W", "BABBB": "X",
+    "BBAAA": "Y", "BBAAB": "Z",
+}
+
+
+def decode_bacon(ciphertext: str, pattern: str = "AB") -> dict:
+    """Decode Bacon cipher from binary A/B groups.
+
+    The Bacon cipher encodes each letter as a 5-character sequence of
+    two symbols (traditionally A and B).  This function normalizes the
+    input to A/B, splits into 5-char groups, and decodes via lookup.
+
+    Args:
+        ciphertext: Bacon-encoded text (e.g., ``"AAAABAABABAAABB"``).
+        pattern: Two-character string where first char maps to A and
+                 second maps to B.  Default ``"AB"``.  Use ``"HL"`` to
+                 treat H as A and L as B, for example.
+
+    Returns:
+        Dict with keys: result, method, groups_decoded.
+    """
+    # Normalize input to A/B using the pattern
+    char_a = pattern[0].upper() if len(pattern) >= 1 else "A"
+    char_b = pattern[1].upper() if len(pattern) >= 2 else "B"
+
+    # Extract only the pattern characters from the input
+    normalized = ""
+    for c in ciphertext.upper():
+        if c == char_a:
+            normalized += "A"
+        elif c == char_b:
+            normalized += "B"
+        # Skip all other characters (spaces, punctuation, etc.)
+
+    # Split into groups of 5
+    groups: list[str] = []
+    for i in range(0, len(normalized) - 4, 5):
+        groups.append(normalized[i:i + 5])
+
+    # Decode each group
+    decoded: list[str] = []
+    groups_decoded = 0
+    for group in groups:
+        if group in BACON_TABLE:
+            decoded.append(BACON_TABLE[group])
+            groups_decoded += 1
+        else:
+            decoded.append("?")
+
+    return {
+        "result": "".join(decoded),
+        "method": "bacon",
+        "groups_decoded": groups_decoded,
+        "total_groups": len(groups),
+        "pattern_used": f"{char_a}/{char_b}",
+    }
+
+
+# ===================================================================
+# Rail Fence Transposition Cipher Decoder
+# ===================================================================
+
+def decode_railfence(
+    ciphertext: str,
+    rails: int | None = None,
+    max_rails: int = 10,
+) -> dict:
+    """Decode Rail Fence transposition cipher.
+
+    The Rail Fence cipher writes plaintext in a zigzag pattern across
+    a number of rails, then reads off each rail to form the ciphertext.
+    Decoding reverses this process.
+
+    When *rails* is specified, returns a single decode.  When *rails*
+    is ``None``, tries all rail counts from 2 to *max_rails* and ranks
+    candidates by chi-squared score against English frequency.
+
+    Args:
+        ciphertext: Rail Fence-encrypted text.
+        rails: Known number of rails (or ``None`` to auto-detect).
+        max_rails: Maximum rails to try in auto-detect mode (default 10).
+
+    Returns:
+        Dict with keys: result, method, best_rails, candidates.
+    """
+
+    def decode_with_rails(text: str, num_rails: int) -> str:
+        """Reconstruct plaintext from rail fence with given rail count."""
+        n = len(text)
+        if num_rails <= 1 or num_rails >= n:
+            return text
+
+        # Build the zigzag pattern to determine character positions
+        pattern = [0] * n
+        rail = 0
+        direction = 1
+        for i in range(n):
+            pattern[i] = rail
+            if rail == 0:
+                direction = 1
+            elif rail == num_rails - 1:
+                direction = -1
+            rail += direction
+
+        # Count chars per rail
+        rail_counts = [0] * num_rails
+        for r in pattern:
+            rail_counts[r] += 1
+
+        # Split ciphertext into rail segments
+        rail_strings: list[str] = []
+        pos = 0
+        for count in rail_counts:
+            rail_strings.append(text[pos:pos + count])
+            pos += count
+
+        # Reconstruct by reading zigzag pattern
+        rail_indices = [0] * num_rails
+        result_chars: list[str] = []
+        for i in range(n):
+            r = pattern[i]
+            result_chars.append(rail_strings[r][rail_indices[r]])
+            rail_indices[r] += 1
+
+        return "".join(result_chars)
+
+    if rails is not None:
+        plaintext = decode_with_rails(ciphertext, rails)
+        chi_sq = calculate_chi_squared(plaintext)
+        return {
+            "result": plaintext,
+            "method": "railfence",
+            "best_rails": rails,
+            "candidates": [
+                {
+                    "rails": rails,
+                    "plaintext": plaintext,
+                    "chi_squared": chi_sq,
+                }
+            ],
+        }
+
+    # Auto-detect: try rails 2 to max_rails
+    candidates: list[dict] = []
+    for num_rails in range(2, min(max_rails + 1, len(ciphertext))):
+        plaintext = decode_with_rails(ciphertext, num_rails)
+        chi_sq = calculate_chi_squared(plaintext)
+        candidates.append(
+            {
+                "rails": num_rails,
+                "plaintext": plaintext,
+                "chi_squared": chi_sq,
+            }
+        )
+
+    # Sort by chi-squared (lower = more English-like)
+    candidates.sort(key=lambda c: c["chi_squared"])
+
+    # Return top 5
+    top = candidates[:5]
+    best_rails = top[0]["rails"] if top else 2
+
+    return {
+        "result": top[0]["plaintext"] if top else ciphertext,
+        "method": "railfence",
+        "best_rails": best_rails,
+        "candidates": top,
+    }
+
+
+# ===================================================================
+# Playfair Cipher Decoder
+# ===================================================================
+
+def decode_playfair(
+    ciphertext: str,
+    key: str | None = None,
+    try_keys: list[str] | None = None,
+) -> dict:
+    """Decode Playfair cipher using a 5x5 keyword grid.
+
+    The Playfair cipher encrypts pairs of letters (digraphs) using a
+    5x5 grid built from a keyword.  I and J share a cell.
+
+    When *key* is specified, returns a single decode.  When *try_keys*
+    is provided, tries each keyword and ranks results by chi-squared.
+
+    Args:
+        ciphertext: Playfair-encrypted text (uppercase, even length).
+        key: Known keyword for the grid.
+        try_keys: List of candidate keywords to try and rank.
+
+    Returns:
+        Dict with keys: result, method, and either key or candidates.
+    """
+
+    def build_playfair_grid(keyword: str) -> list[list[str]]:
+        """Build 5x5 Playfair grid from keyword (I/J combined)."""
+        seen: set[str] = set()
+        grid_chars: list[str] = []
+
+        for c in keyword.upper():
+            if c == "J":
+                c = "I"
+            if c.isalpha() and c not in seen:
+                seen.add(c)
+                grid_chars.append(c)
+
+        for c in string.ascii_uppercase:
+            if c == "J":
+                continue
+            if c not in seen:
+                seen.add(c)
+                grid_chars.append(c)
+
+        # Build 5x5 grid
+        grid: list[list[str]] = []
+        for i in range(0, 25, 5):
+            grid.append(grid_chars[i:i + 5])
+        return grid
+
+    def find_position(grid: list[list[str]], char: str) -> tuple[int, int]:
+        """Find row, col of a character in the Playfair grid."""
+        if char == "J":
+            char = "I"
+        for r in range(5):
+            for c in range(5):
+                if grid[r][c] == char:
+                    return (r, c)
+        return (0, 0)  # Fallback
+
+    def decode_digraph(
+        grid: list[list[str]], a: str, b: str
+    ) -> tuple[str, str]:
+        """Decode a single digraph using Playfair rules.
+
+        Same row: shift left.  Same column: shift up.
+        Rectangle: swap corners (same row, other col).
+        """
+        r1, c1 = find_position(grid, a)
+        r2, c2 = find_position(grid, b)
+
+        if r1 == r2:
+            # Same row: shift left
+            return grid[r1][(c1 - 1) % 5], grid[r2][(c2 - 1) % 5]
+        elif c1 == c2:
+            # Same column: shift up
+            return grid[(r1 - 1) % 5][c1], grid[(r2 - 1) % 5][c2]
+        else:
+            # Rectangle: swap columns
+            return grid[r1][c2], grid[r2][c1]
+
+    def playfair_decode(text: str, keyword: str) -> str:
+        """Decode full Playfair ciphertext with given keyword."""
+        grid = build_playfair_grid(keyword)
+
+        # Clean input: uppercase, replace J with I, remove non-alpha
+        clean = "".join(
+            c if c != "J" else "I"
+            for c in text.upper()
+            if c.isalpha()
+        )
+
+        # Pad to even length if needed
+        if len(clean) % 2 != 0:
+            clean += "X"
+
+        # Decode digraphs
+        result: list[str] = []
+        for i in range(0, len(clean), 2):
+            a, b = decode_digraph(grid, clean[i], clean[i + 1])
+            result.append(a)
+            result.append(b)
+
+        return "".join(result)
+
+    if key is not None:
+        plaintext = playfair_decode(ciphertext, key)
+        chi_sq = calculate_chi_squared(plaintext)
+        return {
+            "result": plaintext,
+            "method": "playfair",
+            "key": key.upper(),
+            "chi_squared": chi_sq,
+        }
+
+    if try_keys is not None:
+        candidates: list[dict] = []
+        for candidate_key in try_keys:
+            plaintext = playfair_decode(ciphertext, candidate_key)
+            chi_sq = calculate_chi_squared(plaintext)
+            candidates.append(
+                {
+                    "key": candidate_key.upper(),
+                    "plaintext": plaintext,
+                    "chi_squared": chi_sq,
+                }
+            )
+        candidates.sort(key=lambda c: c["chi_squared"])
+        for i, c in enumerate(candidates):
+            c["rank"] = i + 1
+
+        return {
+            "result": candidates[0]["plaintext"] if candidates else "",
+            "method": "playfair",
+            "candidates": candidates,
+        }
+
+    return {
+        "result": "",
+        "method": "playfair",
+        "error": "Provide --key or --try-keys",
+    }
+
+
+# ===================================================================
+# Braille Decoder (v1 Stub)
+# ===================================================================
+
+def decode_braille(ciphertext: str, fmt: str = "binary") -> dict:
+    """Decode Braille cipher from binary 6-dot patterns.
+
+    This is a v1 stub with a limited mapping table covering A-Z
+    in Grade 1 Braille.  Each Braille cell is a 6-bit binary pattern
+    representing dots 1-6 (top-left to bottom-right, column-first):
+    dot1=bit5, dot2=bit4, dot3=bit3, dot4=bit2, dot5=bit1, dot6=bit0.
+
+    Args:
+        ciphertext: Braille-encoded text as binary digits (groups of 6).
+        fmt: Input format (default: 'binary').
+
+    Returns:
+        Dict with keys: result, method, warning, todo.
+    """
+    # Grade 1 Braille: 6-bit binary -> letter
+    # Dot positions: d1 d2 d3 d4 d5 d6
+    # Binary: MSB=d1, LSB=d6
+    BRAILLE_TABLE: dict[str, str] = {
+        "100000": "A",
+        "110000": "B",
+        "100100": "C",
+        "100110": "D",
+        "100010": "E",
+        "110100": "F",
+        "110110": "G",
+        "110010": "H",
+        "010100": "I",
+        "010110": "J",
+        "101000": "K",
+        "111000": "L",
+        "101100": "M",
+        "101110": "N",
+        "101010": "O",
+        "111100": "P",
+        "111110": "Q",
+        "111010": "R",
+        "011100": "S",
+        "011110": "T",
+        "101001": "U",
+        "111001": "V",
+        "010111": "W",
+        "101101": "X",
+        "101111": "Y",
+        "101011": "Z",
+    }
+
+    # Extract only 0s and 1s from input
+    binary_str = "".join(c for c in ciphertext if c in "01")
+
+    # Split into groups of 6
+    groups: list[str] = []
+    for i in range(0, len(binary_str) - 5, 6):
+        groups.append(binary_str[i:i + 6])
+
+    # Decode each group
+    decoded: list[str] = []
+    decoded_count = 0
+    for group in groups:
+        if group in BRAILLE_TABLE:
+            decoded.append(BRAILLE_TABLE[group])
+            decoded_count += 1
+        else:
+            decoded.append("?")
+
+    return {
+        "result": "".join(decoded),
+        "method": "braille",
+        "groups_processed": len(groups),
+        "groups_decoded": decoded_count,
+        "warning": "v1 stub: supports Grade 1 Braille A-Z only; "
+                   "numbers, punctuation, and Grade 2 contractions "
+                   "are not yet implemented",
+        "todo": "Full implementation requires complete 64-entry "
+                "mapping table for Grade 1 Braille including numbers "
+                "(prefix indicator + A-J), punctuation marks, and "
+                "formatting indicators",
+    }
+
+
+# ===================================================================
 # CLI
 # ===================================================================
 
@@ -681,6 +1200,95 @@ def _build_parser() -> argparse.ArgumentParser:
         "--text",
         required=True,
         help="Ciphertext for frequency analysis.",
+    )
+
+    # -- pigpen subcommand --------------------------------------------------
+    pigpen_cmd = subparsers.add_parser(
+        "pigpen",
+        help="Decode Pigpen/Masonic cipher (bracketed notation).",
+    )
+    pigpen_cmd.add_argument(
+        "text",
+        help="Pigpen-encoded text in bracketed notation, e.g. '[A][H][I]'.",
+    )
+    pigpen_cmd.add_argument(
+        "--variant",
+        default="standard",
+        help="Grid variant (default: standard).",
+    )
+
+    # -- bacon subcommand ---------------------------------------------------
+    bacon_cmd = subparsers.add_parser(
+        "bacon",
+        help="Decode Bacon cipher (5-bit A/B groups).",
+    )
+    bacon_cmd.add_argument(
+        "text",
+        help="Bacon-encoded text (e.g. 'AAAABAABABAAABB').",
+    )
+    bacon_cmd.add_argument(
+        "--pattern",
+        default="AB",
+        help="Two-char pattern: first=A, second=B (default: AB).",
+    )
+
+    # -- railfence subcommand -----------------------------------------------
+    railfence_cmd = subparsers.add_parser(
+        "railfence",
+        help="Decode Rail Fence transposition cipher.",
+    )
+    railfence_cmd.add_argument(
+        "text",
+        help="Rail Fence-encrypted text.",
+    )
+    railfence_cmd.add_argument(
+        "--rails",
+        type=int,
+        default=None,
+        help="Number of rails (omit to auto-detect).",
+    )
+    railfence_cmd.add_argument(
+        "--max-rails",
+        type=int,
+        default=10,
+        help="Max rails for auto-detect (default: 10).",
+    )
+
+    # -- playfair subcommand ------------------------------------------------
+    playfair_cmd = subparsers.add_parser(
+        "playfair",
+        help="Decode Playfair cipher with 5x5 keyword grid.",
+    )
+    playfair_cmd.add_argument(
+        "text",
+        help="Playfair-encrypted text.",
+    )
+    playfair_cmd.add_argument(
+        "--key",
+        default=None,
+        help="Known keyword for the Playfair grid.",
+    )
+    playfair_cmd.add_argument(
+        "--try-keys",
+        nargs="+",
+        default=None,
+        help="Candidate keywords to try and rank.",
+    )
+
+    # -- braille subcommand -------------------------------------------------
+    braille_cmd = subparsers.add_parser(
+        "braille",
+        help="Decode Braille from binary 6-dot patterns (v1 stub).",
+    )
+    braille_cmd.add_argument(
+        "text",
+        help="Braille-encoded text as binary digits (groups of 6).",
+    )
+    braille_cmd.add_argument(
+        "--format",
+        dest="braille_format",
+        default="binary",
+        help="Input format (default: binary).",
     )
 
     return parser
@@ -798,6 +1406,38 @@ def main(argv: list[str] | None = None) -> None:
     elif args.command == "frequency":
         result = frequency_analysis(args.text)
         output = {"cipher_type": "frequency", **result}
+        print(json.dumps(output, indent=2, ensure_ascii=False))
+
+    elif args.command == "pigpen":
+        variant = getattr(args, "variant", "standard")
+        result = decode_pigpen(args.text, variant=variant)
+        output = {"cipher_type": "pigpen", **result}
+        print(json.dumps(output, indent=2, ensure_ascii=False))
+
+    elif args.command == "bacon":
+        pattern = getattr(args, "pattern", "AB")
+        result = decode_bacon(args.text, pattern=pattern)
+        output = {"cipher_type": "bacon", **result}
+        print(json.dumps(output, indent=2, ensure_ascii=False))
+
+    elif args.command == "railfence":
+        rails_arg = getattr(args, "rails", None)
+        max_rails_arg = getattr(args, "max_rails", 10)
+        result = decode_railfence(args.text, rails=rails_arg, max_rails=max_rails_arg)
+        output = {"cipher_type": "railfence", **result}
+        print(json.dumps(output, indent=2, ensure_ascii=False))
+
+    elif args.command == "playfair":
+        key_arg = getattr(args, "key", None)
+        try_keys_arg = getattr(args, "try_keys", None)
+        result = decode_playfair(args.text, key=key_arg, try_keys=try_keys_arg)
+        output = {"cipher_type": "playfair", **result}
+        print(json.dumps(output, indent=2, ensure_ascii=False))
+
+    elif args.command == "braille":
+        fmt_arg = getattr(args, "braille_format", "binary")
+        result = decode_braille(args.text, fmt=fmt_arg)
+        output = {"cipher_type": "braille", **result}
         print(json.dumps(output, indent=2, ensure_ascii=False))
 
 
