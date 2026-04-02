@@ -127,11 +127,11 @@ Plans:
   1. The skill successfully solves at least 3 different puzzle types end-to-end (substitution cipher, encoding, image-based) starting from raw page content and producing validated coordinates
   2. The root CLAUDE.md puzzle-solving instructions are replaced with a reference to the skill folder
   3. All scripts run without errors on Windows with Python 3.13+, Pillow, and requests installed
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 07-01: TBD
-- [ ] 07-02: TBD
+- [ ] 07-01-PLAN.md — End-to-end integration testing: script execution, 3 puzzle type workflows, Windows compatibility (DOCS-07)
+- [ ] 07-02-PLAN.md — CLAUDE.md skill reference: add Geocaching Puzzle Solving section with trigger, prompts, home coordinates (DOCS-07)
 
 ## Progress
 
@@ -147,4 +147,4 @@ Note: Phases 2-3 and Phase 4 can be parallelized (Phase 4 depends on Phase 1 onl
 | 4. Page and Image Analysis | 2/3 | In Progress|  |
 | 5. Intelligence Layer | 0/2 | Complete    | 2026-04-02 |
 | 6. Skill Documentation | 0/2 | Planning complete | - |
-| 7. Integration and Cleanup | 0/2 | Not started | - |
+| 7. Integration and Cleanup | 0/2 | Planning complete | - |
