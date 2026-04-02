@@ -14,7 +14,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **PIPE-03**: Skill detects hidden content in HTML source (comments, white-on-white text, zero-width characters)
 - [x] **PIPE-04**: Skill extracts all image URLs from the cache page for downstream analysis
 - [x] **PIPE-05**: Skill analyzes title and GC code for cipher clues (anagrams, cipher name references, thematic hints)
-- [ ] **PIPE-06**: Skill supports browser-first input mode (Claude in Chrome reads authenticated pages) with paste/file fallback when browser fails
+- [x] **PIPE-06**: Skill supports browser-first input mode (Claude in Chrome reads authenticated pages) with paste/file fallback when browser fails
 - [x] **PIPE-07**: Skill detects hidden hyperlinks disguised as plain text or images
 
 ### Core Cipher Suite
@@ -71,9 +71,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Documentation & Workflow
 
-- [ ] **DOCS-01**: SKILL.md master file instructs Claude Code through the 5-phase workflow (Recon, Identify, Solve, Validate, Report)
-- [ ] **DOCS-02**: puzzle-types.md documents all supported puzzle types with identification signals, solving approach, tools, and gotchas
-- [ ] **DOCS-03**: tools.md catalogs available bash commands, Python snippets, and external web tool references
+- [x] **DOCS-01**: SKILL.md master file instructs Claude Code through the 5-phase workflow (Recon, Identify, Solve, Validate, Report)
+- [x] **DOCS-02**: puzzle-types.md documents all supported puzzle types with identification signals, solving approach, tools, and gotchas
+- [x] **DOCS-03**: tools.md catalogs available bash commands, Python snippets, and external web tool references
 - [x] **DOCS-04**: session-template.md provides a fill-in-the-blank working document for tracking solve progress
 - [x] **DOCS-05**: README.md documents invocation, example prompts, and known limitations
 - [x] **DOCS-06**: Every solve session ends with standardized output block (cache name, GC code, puzzle type, method, coordinates in DD/DM/DMS, Google Maps link, confidence rating, field notes)
@@ -148,7 +148,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | PIPE-03 | Phase 4: Page and Image Analysis | Complete |
 | PIPE-04 | Phase 4: Page and Image Analysis | Complete |
 | PIPE-05 | Phase 4: Page and Image Analysis | Complete |
-| PIPE-06 | Phase 6: Skill Documentation | Pending |
+| PIPE-06 | Phase 6: Skill Documentation | Complete |
 | PIPE-07 | Phase 4: Page and Image Analysis | Complete |
 | IMAG-01 | Phase 4: Page and Image Analysis | Complete |
 | IMAG-02 | Phase 4: Page and Image Analysis | Complete |
@@ -162,9 +162,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | INTL-02 | Phase 5: Intelligence Layer | Complete |
 | INTL-03 | Phase 5: Intelligence Layer | Complete |
 | INTL-04 | Phase 5: Intelligence Layer | Complete |
-| DOCS-01 | Phase 6: Skill Documentation | Pending |
-| DOCS-02 | Phase 6: Skill Documentation | Pending |
-| DOCS-03 | Phase 6: Skill Documentation | Pending |
+| DOCS-01 | Phase 6: Skill Documentation | Complete |
+| DOCS-02 | Phase 6: Skill Documentation | Complete |
+| DOCS-03 | Phase 6: Skill Documentation | Complete |
 | DOCS-04 | Phase 6: Skill Documentation | Complete |
 | DOCS-05 | Phase 6: Skill Documentation | Complete |
 | DOCS-06 | Phase 6: Skill Documentation | Complete |
