@@ -19,15 +19,13 @@ Given a geocaching puzzle URL, Claude Code can identify the puzzle type and prod
 - [x] **Standardized solve report output format** — Validated in Phase 6: Skill Documentation (8-field output block in session-template.md)
 - [x] **README.md with invocation instructions** — Validated in Phase 6: Skill Documentation (installation, example prompts, known limitations)
 - [x] **Browser-first input mode** — Validated in Phase 6: Skill Documentation (documented in SKILL.md Phase 1 with paste/file fallback)
+- [x] **End-to-end integration tests** — Validated in Phase 7: Integration and Cleanup (5 test functions covering all 6 scripts and 3 puzzle workflows)
+- [x] **Root CLAUDE.md skill reference** — Validated in Phase 7: Integration and Cleanup (skill trigger with example prompts and home coordinates)
+- [x] **Production-ready skill system** — Validated in Phase 7: Integration and Cleanup (all scripts execute, all tests pass, documentation complete)
 
 ### Active
 
-- [ ] cipher_solver.py handling ROT13, Caesar, Vigenere, Atbash, rail fence, Playfair, and more
-- [ ] coordinate_extractor.py with regex for DD, DM, DMS, decimal formats plus validation
-- [ ] image_analyzer.py for EXIF extraction, steganography hints, color pattern extraction, pixel math
-- [ ] number_converter.py for ASCII, hex, binary, base64, octal, Roman numerals, phone keypad, Morse, A1Z26
-- [ ] html_extractor.py to parse geocaching.com pages and extract puzzle content, images, hint, metadata
-- [ ] Strip puzzle-solving instructions from root CLAUDE.md after skill is complete
+(All requirements validated)
 
 ### Out of Scope
 
@@ -59,7 +57,7 @@ Given a geocaching puzzle URL, Claude Code can identify the puzzle type and prod
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Replace CLAUDE.md puzzle instructions with skill | Modular skill system is maintainable and extensible; avoids bloated CLAUDE.md | — Pending |
+| Replace CLAUDE.md puzzle instructions with skill | Modular skill system is maintainable and extensible; avoids bloated CLAUDE.md | ✓ Complete (Phase 7) |
 | Browser-first input with paste fallback | User is already logged in; browser automation is the smoothest path | — Pending |
 | stdlib + requests + Pillow only | Minimizes setup friction; covers 90% of image analysis needs | — Pending |
 | Scripts as CLI tools (not importable library) | Simpler architecture; Claude Code invokes them via bash | — Pending |
@@ -82,4 +80,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-04-02 after Phase 6: Skill Documentation completion*
+*Last updated: 2026-04-02 after Phase 7: Integration and Cleanup completion*
