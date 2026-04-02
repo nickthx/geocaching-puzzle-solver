@@ -19,17 +19,33 @@ Systematically solves geocaching mystery/puzzle caches through a 5-phase workflo
 
 ### Phase 1: Recon (Input Acquisition)
 
-**Browser-first path (preferred):**
-1. Use browser automation to navigate to the geocaching.com URL (user must be logged in)
-2. Save the page source HTML to a temp file
-3. Run: `python skills/geocaching-puzzle-solver/scripts/html_extractor.py extract --file saved_page.html`
+**Firecrawl path (preferred):**
+1. Use Firecrawl MCP to scrape the geocaching.com URL: call the `firecrawl_scrape` tool with the cache URL
+2. Save the resulting markdown to `.firecrawl/{gc_code_lowercase}.md`
+3. Read the markdown file directly -- Claude parses it natively to extract:
+   - Cache title (first `#` heading)
+   - GC code (from `[GCxxxxx]` link pattern)
+   - Owner (from "A cache by [name]" pattern)
+   - Difficulty/Terrain (from star image alt text)
+   - Puzzle description (content under `## Geocache Description:`)
+   - Images (markdown `![](url)` patterns in description)
+   - Hint (text under `**Additional Hints**`, still ROT13-encoded -- decode with `codecs.decode(text, 'rot_13')` or run `cipher_solver.py caesar --text "..." --shift 13`)
+4. Apply cipher clue detection manually by checking title/owner/description for cipher keywords
+5. Note hidden content limitations: Firecrawl markdown does NOT preserve HTML comments, white text, or zero-width characters (these require raw HTML analysis via Fallback A)
 
-**Fallback path (if browser unavailable or blocked):**
-1. Ask the user to save the page as an HTML file or copy-paste the page source
-2. For file: `python skills/geocaching-puzzle-solver/scripts/html_extractor.py extract --file path/to/saved.html`
-3. For paste: `python skills/geocaching-puzzle-solver/scripts/html_extractor.py extract --text "PASTED_HTML"`
+**Fallback path A (saved HTML file):**
+1. If Firecrawl is unavailable or the page requires authentication (Premium-only caches), ask the user to save the page as an HTML file
+2. Run: `python skills/geocaching-puzzle-solver/scripts/html_extractor.py extract --file saved_page.html`
+3. This preserves hidden content detection (comments, white text, zero-width chars)
 
-**Output:** JSON with `cache_name`, `gc_code`, `placed_by`, `decrypted_hint` (auto ROT13), `long_description`, `images` (URLs), `cipher_clues` (auto-detected from keywords), `hidden_content` (comments, white text, zero-width chars).
+**Fallback path B (pasted content):**
+1. User copy-pastes page source or puzzle text
+2. For HTML: `python skills/geocaching-puzzle-solver/scripts/html_extractor.py extract --text "PASTED_HTML"`
+3. For plain text: proceed directly to Phase 2 identification
+
+**Output:**
+- Firecrawl path: Claude's native reading of markdown (no structured JSON, but all fields available from markdown structure)
+- Fallback paths: JSON from html_extractor.py with `cache_name`, `gc_code`, `placed_by`, `decrypted_hint` (auto ROT13), `long_description`, `images` (URLs), `cipher_clues` (auto-detected from keywords), `hidden_content` (comments, white text, zero-width chars)
 
 ### Phase 2: Identify (Puzzle Type Detection)
 
