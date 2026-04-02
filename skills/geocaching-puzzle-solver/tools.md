@@ -25,7 +25,7 @@ python skills/geocaching-puzzle-solver/scripts/coordinate_extractor.py parse --t
 python skills/geocaching-puzzle-solver/scripts/coordinate_extractor.py parse --text "Found N 40 30.123 W 074 30.456 in the output" --posted "N 40 30.000 W 074 30.000"
 
 # Formula substitution (replace variables in template)
-python skills/geocaching-puzzle-solver/scripts/coordinate_extractor.py substitute --template "N 40 0A.BCD W 074 0E.FGH" --values "{\"A\":3,\"B\":5,\"C\":1,\"D\":2,\"E\":7,\"F\":4,\"G\":8,\"H\":9}"
+python skills/geocaching-puzzle-solver/scripts/coordinate_extractor.py substitute --template "N 40 0A.BCD W 074 0E.FGH" --values '{"A":3,"B":5,"C":1,"D":2,"E":7,"F":4,"G":8,"H":9}'
 
 # Proximity check (validates within 2-mile/3.2km radius)
 python skills/geocaching-puzzle-solver/scripts/coordinate_extractor.py proximity --candidate "N 40 30.123 W 074 30.456" --posted "N 40 30.000 W 074 30.000"
