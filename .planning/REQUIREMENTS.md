@@ -74,9 +74,9 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **DOCS-01**: SKILL.md master file instructs Claude Code through the 5-phase workflow (Recon, Identify, Solve, Validate, Report)
 - [ ] **DOCS-02**: puzzle-types.md documents all supported puzzle types with identification signals, solving approach, tools, and gotchas
 - [ ] **DOCS-03**: tools.md catalogs available bash commands, Python snippets, and external web tool references
-- [ ] **DOCS-04**: session-template.md provides a fill-in-the-blank working document for tracking solve progress
-- [ ] **DOCS-05**: README.md documents invocation, example prompts, and known limitations
-- [ ] **DOCS-06**: Every solve session ends with standardized output block (cache name, GC code, puzzle type, method, coordinates in DD/DM/DMS, Google Maps link, confidence rating, field notes)
+- [x] **DOCS-04**: session-template.md provides a fill-in-the-blank working document for tracking solve progress
+- [x] **DOCS-05**: README.md documents invocation, example prompts, and known limitations
+- [x] **DOCS-06**: Every solve session ends with standardized output block (cache name, GC code, puzzle type, method, coordinates in DD/DM/DMS, Google Maps link, confidence rating, field notes)
 - [ ] **DOCS-07**: Root CLAUDE.md puzzle instructions are replaced by skill reference after skill is complete
 
 ## v2 Requirements
@@ -165,9 +165,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | DOCS-01 | Phase 6: Skill Documentation | Pending |
 | DOCS-02 | Phase 6: Skill Documentation | Pending |
 | DOCS-03 | Phase 6: Skill Documentation | Pending |
-| DOCS-04 | Phase 6: Skill Documentation | Pending |
-| DOCS-05 | Phase 6: Skill Documentation | Pending |
-| DOCS-06 | Phase 6: Skill Documentation | Pending |
+| DOCS-04 | Phase 6: Skill Documentation | Complete |
+| DOCS-05 | Phase 6: Skill Documentation | Complete |
+| DOCS-06 | Phase 6: Skill Documentation | Complete |
 | DOCS-07 | Phase 7: Integration and Cleanup | Pending |
 
 **Coverage:**

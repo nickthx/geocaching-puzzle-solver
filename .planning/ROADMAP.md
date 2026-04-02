@@ -117,7 +117,7 @@ Plans:
 
 Plans:
 - [ ] 06-01-PLAN.md — SKILL.md master workflow, puzzle-types.md reference, tools.md CLI catalog (DOCS-01, DOCS-02, DOCS-03, DOCS-06, PIPE-06)
-- [ ] 06-02-PLAN.md — session-template.md solve tracker and README.md human documentation (DOCS-04, DOCS-05, DOCS-06)
+- [x] 06-02-PLAN.md — session-template.md solve tracker and README.md human documentation (DOCS-04, DOCS-05, DOCS-06)
 
 ### Phase 7: Integration and Cleanup
 **Goal**: The skill works end-to-end on real puzzles and replaces the inline CLAUDE.md puzzle instructions
