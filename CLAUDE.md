@@ -249,6 +249,19 @@ Conventions not yet established. Will populate as patterns emerge during develop
 Architecture not yet mapped. Follow existing patterns found in the codebase.
 <!-- GSD:architecture-end -->
 
+## Geocaching Puzzle Solving
+
+For mystery/puzzle caches (GC type: Unknown), use the geocaching-puzzle-solver skill at `skills/geocaching-puzzle-solver/SKILL.md`.
+
+**Example prompts:**
+- "Solve this geocaching puzzle: https://www.geocaching.com/geocache/GC[CODE]"
+- "Solve this puzzle cache: [paste puzzle text or HTML]"
+- "What cipher is being used in this geocaching puzzle: [paste content]"
+
+**Home coordinates (for proximity validation):** N 40 09.000 W 083 04.200 (Powell, OH)
+
+See `skills/geocaching-puzzle-solver/README.md` for full documentation, supported puzzle types, and known limitations.
+
 <!-- GSD:workflow-start source:GSD defaults -->
 ## GSD Workflow Enforcement
 
