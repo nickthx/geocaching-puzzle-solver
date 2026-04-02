@@ -27,10 +27,10 @@ See: .planning/PROJECT.md (updated 2026-03-31)
 
 Phase: 5
 Current Plan: 2 of 2
-Status: In progress
+Status: Complete
 Last activity: 2026-04-02
 
-Progress: [█████░░░░░] 50%
+Progress: [███████░░░] 66%
 
 ## Performance Metrics
 
@@ -63,6 +63,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P03 | 9min | 2 tasks | 2 files |
 | Phase 04 P02 | 6min | 1 tasks | 2 files |
 | Phase 05 P01 | 8min | 1 tasks | 2 files |
+| Phase 05 P02 | 17min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -111,6 +112,9 @@ Recent decisions affecting current work:
 - [Phase 05]: Confidence matrix: HIGH (score >70, path <=2), MEDIUM (40-70 or >70 with path 3-4), LOW (<40 or path >=5)
 - [Phase 05]: Failed decoder audit trail: score=0, error message, attempted_input for complete solve transparency
 - [Phase 05]: Output format: human summary first, separator line, then full JSON hypothesis list (per D-19)
+- [Phase 05]: Recursive decode with depth limiting (max 5), branch pruning (score >15), coordinate early stop, consecutive-decoder blocking
+- [Phase 05]: decoded_text field stored in result dict to enable recursion without re-parsing decoder output
+- [Phase 05]: Combinatorial explosion issue: 16 decoders × RECURSION_THRESHOLD=15 creates hundreds of subprocess calls at depth 2; real-world usage should filter by cipher hints first
 
 ### Pending Todos
 
@@ -122,6 +126,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-02T00:40:14Z
-Stopped at: Completed 05-01-PLAN.md
-Resume file: .planning/phases/05-intelligence-layer/05-01-SUMMARY.md
+Last session: 2026-04-02T01:02:07Z
+Stopped at: Completed 05-02-PLAN.md
+Resume file: .planning/phases/05-intelligence-layer/05-02-SUMMARY.md
