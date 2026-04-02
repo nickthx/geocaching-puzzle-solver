@@ -289,28 +289,27 @@ class TestRecursiveDecode(unittest.TestCase):
                     "error": None,
                     "decoded_text": "Hello",
                 }],
-                # Second call (recursive)
+                # Second call (recursive) - low score to prevent further recursion
                 [{
                     "cipher": "caesar",
-                    "score": 20,
-                    "decode_path": [{"decoder": "caesar", "input_preview": "Hello", "output_preview": "Uryyb", "score_contribution": 20}],
+                    "score": 10,  # Below RECURSION_THRESHOLD
+                    "decode_path": [{"decoder": "caesar", "input_preview": "Hello", "output_preview": "Uryyb", "score_contribution": 10}],
                     "coordinates_found": [],
-                    "confidence_level": "MEDIUM",
-                    "human_readable_summary": "caesar -> no coordinates found (MEDIUM)",
+                    "confidence_level": "LOW",
+                    "human_readable_summary": "caesar -> no coordinates found (LOW)",
                     "max_depth_reached": False,
                     "error": None,
+                    "decoded_text": "Uryyb",
                 }]
             ]
 
-            # Mock _extract_decoded_text to return decoded text for recursion
-            with patch("puzzle_solver._extract_decoded_text", return_value="Hello"):
-                results = puzzle_solver.recursive_decode(
-                    ciphertext="SGVsbG8=",
-                    depth=0,
-                )
+            results = puzzle_solver.recursive_decode(
+                ciphertext="SGVsbG8=",
+                depth=0,
+            )
 
-                # Should have called run_all_decoders twice (once for depth 0, once for depth 1)
-                self.assertEqual(mock_run.call_count, 2)
+            # Should have called run_all_decoders twice (once for depth 0, once for depth 1)
+            self.assertEqual(mock_run.call_count, 2)
 
     def test_recursive_decode_stops_on_coordinates(self):
         """Test 3: recursive_decode stops recursing when coordinates found in decoded text."""
@@ -324,16 +323,16 @@ class TestRecursiveDecode(unittest.TestCase):
                 "human_readable_summary": "base64 -> N 40 30.000 W 074 30.000 (HIGH)",
                 "max_depth_reached": False,
                 "error": None,
+                "decoded_text": "N 40 30.000 W 074 30.000",
             }]
 
-            with patch("puzzle_solver._extract_decoded_text", return_value="N 40 30.000 W 074 30.000"):
-                results = puzzle_solver.recursive_decode(
-                    ciphertext="Tjg0MC41",
-                    depth=0,
-                )
+            results = puzzle_solver.recursive_decode(
+                ciphertext="Tjg0MC41",
+                depth=0,
+            )
 
-                # Should only call run_all_decoders once (no recursion because coordinates found)
-                self.assertEqual(mock_run.call_count, 1)
+            # Should only call run_all_decoders once (no recursion because coordinates found)
+            self.assertEqual(mock_run.call_count, 1)
 
     def test_recursive_decode_max_depth_limit(self):
         """Test 4: recursive_decode never exceeds MAX_DECODE_DEPTH=5 layers."""
@@ -358,17 +357,17 @@ class TestRecursiveDecode(unittest.TestCase):
                     "human_readable_summary": "caesar -> no coordinates found (LOW)",
                     "max_depth_reached": False,
                     "error": None,
+                    "decoded_text": "XYZ",
                 }
             ]
 
-            with patch("puzzle_solver._extract_decoded_text", return_value="XYZ"):
-                results = puzzle_solver.recursive_decode(
-                    ciphertext="ABC",
-                    depth=0,
-                )
+            results = puzzle_solver.recursive_decode(
+                ciphertext="ABC",
+                depth=0,
+            )
 
-                # Should only call once (no recursion because score <= 15)
-                self.assertEqual(mock_run.call_count, 1)
+            # Should only call once (no recursion because score <= 15)
+            self.assertEqual(mock_run.call_count, 1)
 
     def test_recursive_decode_blocks_consecutive_same_decoder(self):
         """Test 6: recursive_decode never applies same decoder consecutively."""
@@ -384,6 +383,7 @@ class TestRecursiveDecode(unittest.TestCase):
                     "human_readable_summary": "base64 -> no coordinates found (MEDIUM)",
                     "max_depth_reached": False,
                     "error": None,
+                    "decoded_text": "Hello",
                 }],
                 # Second layer also returns base64 (which should be filtered out)
                 [{
@@ -395,63 +395,64 @@ class TestRecursiveDecode(unittest.TestCase):
                     "human_readable_summary": "base64 -> no coordinates found (MEDIUM)",
                     "max_depth_reached": False,
                     "error": None,
+                    "decoded_text": "World",
                 }]
             ]
 
-            with patch("puzzle_solver._extract_decoded_text", return_value="Hello"):
-                results = puzzle_solver.recursive_decode(
-                    ciphertext="SGVsbG8=",
-                    depth=0,
-                    last_decoder=None,
-                )
+            results = puzzle_solver.recursive_decode(
+                ciphertext="SGVsbG8=",
+                depth=0,
+                last_decoder=None,
+            )
 
-                # Should filter out the second base64 result because last_decoder was base64
-                # Verify that consecutive same decoder is skipped
-                # (This test verifies the filtering logic exists)
-                self.assertIsNotNone(results)
+            # Should filter out the second base64 result because last_decoder was base64
+            # Verify that consecutive same decoder is skipped
+            # (This test verifies the filtering logic exists)
+            self.assertIsNotNone(results)
 
     def test_recursive_decode_path_accumulates(self):
         """Test 7: decode_path array accumulates entries at each layer."""
         # This test verifies the decode_path structure grows with each recursion layer
         with patch("puzzle_solver.run_all_decoders") as mock_run:
-            mock_run.side_effect = [
-                # Layer 0 result
-                [{
-                    "cipher": "base64",
-                    "score": 40,
-                    "decode_path": [{"decoder": "base64", "input_preview": "VXJ5eWI=", "output_preview": "Uryyb", "score_contribution": 40}],
-                    "coordinates_found": [],
-                    "confidence_level": "MEDIUM",
-                    "human_readable_summary": "base64 -> no coordinates found (MEDIUM)",
-                    "max_depth_reached": False,
-                    "error": None,
-                }],
-                # Layer 1 result
-                [{
-                    "cipher": "caesar",
-                    "score": 35,
-                    "decode_path": [{"decoder": "caesar", "input_preview": "Uryyb", "output_preview": "Hello", "score_contribution": 35}],
-                    "coordinates_found": [],
-                    "confidence_level": "MEDIUM",
-                    "human_readable_summary": "caesar -> no coordinates found (MEDIUM)",
-                    "max_depth_reached": False,
-                    "error": None,
-                }]
-            ]
+            # Layer 0 returns one result
+            layer0_result = {
+                "cipher": "base64",
+                "score": 40,
+                "decode_path": [{"decoder": "base64", "input_preview": "VXJ5eWI=", "output_preview": "Uryyb", "score_contribution": 40}],
+                "coordinates_found": [],
+                "confidence_level": "MEDIUM",
+                "human_readable_summary": "base64 -> no coordinates found (MEDIUM)",
+                "max_depth_reached": False,
+                "error": None,
+                "decoded_text": "Uryyb",
+            }
+            # Layer 1 returns one result (low score to prevent further recursion)
+            layer1_result = {
+                "cipher": "caesar",
+                "score": 10,  # Below RECURSION_THRESHOLD to stop recursion
+                "decode_path": [{"decoder": "caesar", "input_preview": "Uryyb", "output_preview": "Hello", "score_contribution": 10}],
+                "coordinates_found": [],
+                "confidence_level": "LOW",
+                "human_readable_summary": "caesar -> no coordinates found (LOW)",
+                "max_depth_reached": False,
+                "error": None,
+                "decoded_text": "Hello",
+            }
 
-            with patch("puzzle_solver._extract_decoded_text", side_effect=["Uryyb", "Hello"]):
-                results = puzzle_solver.recursive_decode(
-                    ciphertext="VXJ5eWI=",
-                    depth=0,
-                )
+            mock_run.side_effect = [[layer0_result], [layer1_result]]
 
-                # Find the deepest result (should have path length 2)
-                deep_results = [r for r in results if len(r.get("decode_path", [])) == 2]
-                if deep_results:
-                    path = deep_results[0]["decode_path"]
-                    self.assertEqual(len(path), 2)
-                    self.assertEqual(path[0]["decoder"], "base64")
-                    self.assertEqual(path[1]["decoder"], "caesar")
+            results = puzzle_solver.recursive_decode(
+                ciphertext="VXJ5eWI=",
+                depth=0,
+            )
+
+            # Find the deepest result (should have path length 2)
+            deep_results = [r for r in results if len(r.get("decode_path", [])) == 2]
+            if deep_results:
+                path = deep_results[0]["decode_path"]
+                self.assertEqual(len(path), 2)
+                self.assertEqual(path[0]["decoder"], "base64")
+                self.assertEqual(path[1]["decoder"], "caesar")
 
     def test_recursive_decode_max_depth_reached_flag(self):
         """Test 8: Results at depth 5 always have max_depth_reached=true and confidence_level=LOW."""
@@ -466,22 +467,22 @@ class TestRecursiveDecode(unittest.TestCase):
                 "human_readable_summary": "base64 -> N 40 30.000 W 074 30.000 (HIGH)",
                 "max_depth_reached": False,
                 "error": None,
+                "decoded_text": "result",
             }]
 
-            with patch("puzzle_solver._extract_decoded_text", return_value="result"):
-                # Call at depth 4 (will produce results at depth 4, which is path_length 5 when 0-indexed)
-                results = puzzle_solver.recursive_decode(
-                    ciphertext="test",
-                    depth=4,
-                    decode_path=[{"decoder": "a"}, {"decoder": "b"}, {"decoder": "c"}, {"decoder": "d"}],
-                )
+            # Call at depth 4 (will produce results at depth 4, which is path_length 5 when 0-indexed)
+            results = puzzle_solver.recursive_decode(
+                ciphertext="test",
+                depth=4,
+                decode_path=[{"decoder": "a"}, {"decoder": "b"}, {"decoder": "c"}, {"decoder": "d"}],
+            )
 
-                # Results at this depth should be marked as max_depth_reached
-                if results:
-                    for result in results:
-                        if len(result.get("decode_path", [])) >= 5:
-                            self.assertTrue(result.get("max_depth_reached"))
-                            self.assertEqual(result.get("confidence_level"), "LOW")
+            # Results at this depth should be marked as max_depth_reached
+            if results:
+                for result in results:
+                    if len(result.get("decode_path", [])) >= 5:
+                        self.assertTrue(result.get("max_depth_reached"))
+                        self.assertEqual(result.get("confidence_level"), "LOW")
 
     def test_recursive_decode_two_layer_path_length(self):
         """Test 9: A 2-layer decode has path_length=2 in its hypothesis."""
@@ -496,6 +497,7 @@ class TestRecursiveDecode(unittest.TestCase):
                     "human_readable_summary": "base64 -> no coordinates found (MEDIUM)",
                     "max_depth_reached": False,
                     "error": None,
+                    "decoded_text": "Uryyb",
                 }],
                 [{
                     "cipher": "caesar",
@@ -506,19 +508,19 @@ class TestRecursiveDecode(unittest.TestCase):
                     "human_readable_summary": "caesar -> N 40 30.000 W 074 30.000 (HIGH)",
                     "max_depth_reached": False,
                     "error": None,
+                    "decoded_text": "N 40 30.000 W 074 30.000",
                 }]
             ]
 
-            with patch("puzzle_solver._extract_decoded_text", side_effect=["Uryyb", "N 40 30.000 W 074 30.000"]):
-                results = puzzle_solver.recursive_decode(
-                    ciphertext="VXJ5eWI=",
-                    depth=0,
-                )
+            results = puzzle_solver.recursive_decode(
+                ciphertext="VXJ5eWI=",
+                depth=0,
+            )
 
-                # Find result with coordinates (should have path length 2)
-                coord_results = [r for r in results if r.get("coordinates_found")]
-                if coord_results:
-                    self.assertEqual(len(coord_results[0]["decode_path"]), 2)
+            # Find result with coordinates (should have path length 2)
+            coord_results = [r for r in results if r.get("coordinates_found")]
+            if coord_results:
+                self.assertEqual(len(coord_results[0]["decode_path"]), 2)
 
     def test_recursive_decode_returns_all_hypotheses(self):
         """Test 10: recursive_decode returns ALL discovered hypotheses across all branches and depths."""
@@ -536,6 +538,7 @@ class TestRecursiveDecode(unittest.TestCase):
                         "human_readable_summary": "base64 -> no coordinates found (MEDIUM)",
                         "max_depth_reached": False,
                         "error": None,
+                        "decoded_text": "XYZ",
                     },
                     {
                         "cipher": "caesar",
@@ -546,41 +549,43 @@ class TestRecursiveDecode(unittest.TestCase):
                         "human_readable_summary": "caesar -> no coordinates found (MEDIUM)",
                         "max_depth_reached": False,
                         "error": None,
+                        "decoded_text": "DEF",
                     }
                 ],
-                # Recursion from first branch
+                # Recursion from first branch - low score to prevent further recursion
                 [{
                     "cipher": "atbash",
-                    "score": 20,
-                    "decode_path": [{"decoder": "atbash", "input_preview": "XYZ", "output_preview": "ABC", "score_contribution": 20}],
+                    "score": 10,  # Below RECURSION_THRESHOLD
+                    "decode_path": [{"decoder": "atbash", "input_preview": "XYZ", "output_preview": "ABC", "score_contribution": 10}],
                     "coordinates_found": [],
-                    "confidence_level": "MEDIUM",
-                    "human_readable_summary": "atbash -> no coordinates found (MEDIUM)",
+                    "confidence_level": "LOW",
+                    "human_readable_summary": "atbash -> no coordinates found (LOW)",
                     "max_depth_reached": False,
                     "error": None,
+                    "decoded_text": "ABC",
                 }],
-                # Recursion from second branch
+                # Recursion from second branch - low score to prevent further recursion
                 [{
                     "cipher": "morse",
-                    "score": 18,
-                    "decode_path": [{"decoder": "morse", "input_preview": "DEF", "output_preview": "GHI", "score_contribution": 18}],
+                    "score": 10,  # Below RECURSION_THRESHOLD
+                    "decode_path": [{"decoder": "morse", "input_preview": "DEF", "output_preview": "GHI", "score_contribution": 10}],
                     "coordinates_found": [],
-                    "confidence_level": "MEDIUM",
-                    "human_readable_summary": "morse -> no coordinates found (MEDIUM)",
+                    "confidence_level": "LOW",
+                    "human_readable_summary": "morse -> no coordinates found (LOW)",
                     "max_depth_reached": False,
                     "error": None,
+                    "decoded_text": "GHI",
                 }]
             ]
 
-            with patch("puzzle_solver._extract_decoded_text", side_effect=["XYZ", "DEF", "ABC", "GHI"]):
-                results = puzzle_solver.recursive_decode(
-                    ciphertext="ABC",
-                    depth=0,
-                )
+            results = puzzle_solver.recursive_decode(
+                ciphertext="ABC",
+                depth=0,
+            )
 
-                # Should return results from both initial layer AND recursion layers
-                # At minimum: 2 from layer 0 + 2 from layer 1 = 4
-                self.assertGreaterEqual(len(results), 4)
+            # Should return results from both initial layer AND recursion layers
+            # At minimum: 2 from layer 0 + 2 from layer 1 = 4
+            self.assertGreaterEqual(len(results), 4)
 
 
 if __name__ == "__main__":

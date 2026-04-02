@@ -613,6 +613,7 @@ def run_all_decoders(
                 "error": None,
                 "human_readable_summary": "",  # Will be built later
                 "max_depth_reached": False,
+                "decoded_text": decoded_text,  # Store for recursive decoding
             }
 
             # Build human summary (per D-18)
@@ -621,6 +622,115 @@ def run_all_decoders(
             results.append(result)
 
     return results
+
+
+def recursive_decode(
+    ciphertext: str,
+    candidate_keys: list[str] | None = None,
+    posted_coords: str | None = None,
+    cipher_hints: list[str] | None = None,
+    depth: int = 0,
+    decode_path: list[dict] | None = None,
+    last_decoder: str | None = None,
+) -> list[dict[str, Any]]:
+    """Recursively decode ciphertext up to MAX_DECODE_DEPTH layers.
+
+    Implements multi-layer decode chaining with:
+    - Early stopping when coordinates found (per D-12)
+    - Branch pruning for scores <= RECURSION_THRESHOLD (per D-13)
+    - Consecutive same-decoder blocking (per D-15)
+    - Full decode_path tracking (per D-14)
+    - Max depth flag at depth 5 (per D-24)
+
+    Args:
+        ciphertext: Text to decode.
+        candidate_keys: Candidate cipher keys.
+        posted_coords: Posted coordinates for proximity validation.
+        cipher_hints: Optional cipher type hints.
+        depth: Current recursion depth (0-indexed).
+        decode_path: Accumulated decode path from parent layers.
+        last_decoder: Name of decoder used in previous layer.
+
+    Returns:
+        List of all hypotheses discovered across all recursion branches.
+    """
+    # Initialize decode_path
+    if decode_path is None:
+        decode_path = []
+
+    # Guard: max depth reached (per D-11)
+    if depth >= MAX_DECODE_DEPTH:
+        return []
+
+    # Run all decoders at this layer
+    layer_results = run_all_decoders(
+        ciphertext=ciphertext,
+        candidate_keys=candidate_keys,
+        posted_coords=posted_coords,
+        cipher_hints=cipher_hints,
+    )
+
+    # Accumulate all hypotheses from this layer and deeper layers
+    all_hypotheses: list[dict[str, Any]] = []
+
+    for result in layer_results:
+        # Skip failed decoders (error key present)
+        if result.get("error"):
+            # Include failed results in output (per D-05, D-06)
+            all_hypotheses.append(result)
+            continue
+
+        # Get decoder name from result's decode_path
+        current_decoder = result["decode_path"][-1]["decoder"] if result["decode_path"] else None
+
+        # Per D-15: Skip if same decoder as last layer (no consecutive same-decoder)
+        if current_decoder and current_decoder == last_decoder:
+            continue
+
+        # Build full decode_path by prepending parent path
+        full_path = decode_path + result["decode_path"]
+        result["decode_path"] = full_path
+
+        # Recalculate confidence_level with full path length (per D-23)
+        result["confidence_level"] = confidence_level(result["score"], len(full_path))
+
+        # Set max_depth_reached flag (per D-24)
+        result["max_depth_reached"] = (depth + 1 >= MAX_DECODE_DEPTH)
+
+        # Rebuild human_readable_summary with full path
+        result["human_readable_summary"] = _build_summary(result)
+
+        # Add this result to all_hypotheses
+        all_hypotheses.append(result)
+
+        # Per D-12: If coordinates found, do NOT recurse this branch
+        if result["coordinates_found"]:
+            continue
+
+        # Per D-13: Only recurse if score > RECURSION_THRESHOLD
+        if result["score"] <= RECURSION_THRESHOLD:
+            continue
+
+        # Recurse into this result's decoded text
+        decoded_text = result.get("decoded_text", "")
+        if not decoded_text:
+            continue
+
+        # Recurse (depth + 1)
+        deeper_results = recursive_decode(
+            ciphertext=decoded_text,
+            candidate_keys=candidate_keys,
+            posted_coords=posted_coords,
+            cipher_hints=None,  # Don't pass hints to deeper layers
+            depth=depth + 1,
+            decode_path=full_path,
+            last_decoder=current_decoder,
+        )
+
+        # Add deeper results to all_hypotheses
+        all_hypotheses.extend(deeper_results)
+
+    return all_hypotheses
 
 
 def build_hypothesis_list(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -742,6 +852,18 @@ def main(argv: list[str] | None = None) -> None:
         default=None,
         help="Explicit candidate keys (comma-separated, overrides extraction).",
     )
+    parser.add_argument(
+        "--recursive",
+        action="store_true",
+        default=True,
+        help="Enable recursive multi-layer decoding (default: True).",
+    )
+    parser.add_argument(
+        "--no-recursive",
+        dest="recursive",
+        action="store_false",
+        help="Disable recursive decoding (run only single-layer).",
+    )
 
     args = parser.parse_args(argv)
 
@@ -760,13 +882,24 @@ def main(argv: list[str] | None = None) -> None:
     if args.hints:
         cipher_hints = [h.strip() for h in args.hints.split(",")]
 
-    # Run all decoders
-    results = run_all_decoders(
-        ciphertext=args.text,
-        candidate_keys=candidate_keys,
-        posted_coords=args.posted,
-        cipher_hints=cipher_hints,
-    )
+    # Run decoders (recursive or single-layer)
+    if args.recursive:
+        results = recursive_decode(
+            ciphertext=args.text,
+            candidate_keys=candidate_keys,
+            posted_coords=args.posted,
+            cipher_hints=cipher_hints,
+            depth=0,
+            decode_path=None,
+            last_decoder=None,
+        )
+    else:
+        results = run_all_decoders(
+            ciphertext=args.text,
+            candidate_keys=candidate_keys,
+            posted_coords=args.posted,
+            cipher_hints=cipher_hints,
+        )
 
     # Build hypothesis list
     hypotheses = build_hypothesis_list(results)
