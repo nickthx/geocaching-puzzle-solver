@@ -258,6 +258,8 @@ For mystery/puzzle caches (GC type: Unknown), use the geocaching-puzzle-solver s
 - "Solve this puzzle cache: [paste puzzle text or HTML]"
 - "What cipher is being used in this geocaching puzzle: [paste content]"
 
+**Page scraping:** Uses Firecrawl MCP to scrape geocache pages to markdown (saved to `.firecrawl/`). Falls back to `html_extractor.py` for saved HTML files when Firecrawl is unavailable or Premium-only caches.
+
 **Home coordinates (for proximity validation):** N 40 09.000 W 083 04.200 (Powell, OH)
 
 See `skills/geocaching-puzzle-solver/README.md` for full documentation, supported puzzle types, and known limitations.
