@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-03-31)
 ## Current Position
 
 Phase: 5
-Plan: Not started
-Status: Phase complete — ready for verification
-Last activity: 2026-04-01
+Current Plan: 2 of 2
+Status: In progress
+Last activity: 2026-04-02
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [█████░░░░░] 50%
 
 ## Performance Metrics
 
@@ -62,6 +62,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 04 P01 | 5min | 1 tasks | 2 files |
 | Phase 04 P03 | 9min | 2 tasks | 2 files |
 | Phase 04 P02 | 6min | 1 tasks | 2 files |
+| Phase 05 P01 | 8min | 1 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -104,6 +105,12 @@ Recent decisions affecting current work:
 - [Phase 04]: White text capture via _hidden_text_capturing state flag in HTMLParser lifecycle
 - [Phase 04]: Single ZWJ in emoji context not flagged (Pitfall 6 guard)
 - [Phase 04]: ZWSP=0 ZWNJ=1 binary decode convention for zero-width steganography
+- [Phase 05]: Decoder registry pattern with 16 decoders (caesar through t9) invoked via subprocess
+- [Phase 05]: Composite scoring: coordinates 50%, chi-squared 30%, key confidence 20% (per D-03)
+- [Phase 05]: Proximity bonus +10 points if coordinates within 2-mile radius of posted coords (per D-04)
+- [Phase 05]: Confidence matrix: HIGH (score >70, path <=2), MEDIUM (40-70 or >70 with path 3-4), LOW (<40 or path >=5)
+- [Phase 05]: Failed decoder audit trail: score=0, error message, attempted_input for complete solve transparency
+- [Phase 05]: Output format: human summary first, separator line, then full JSON hypothesis list (per D-19)
 
 ### Pending Todos
 
@@ -115,6 +122,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-02T00:11:44.026Z
-Stopped at: Phase 5 context gathered
-Resume file: .planning/phases/05-intelligence-layer/05-CONTEXT.md
+Last session: 2026-04-02T00:40:14Z
+Stopped at: Completed 05-01-PLAN.md
+Resume file: .planning/phases/05-intelligence-layer/05-01-SUMMARY.md

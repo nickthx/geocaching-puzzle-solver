@@ -99,7 +99,7 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 05-01-PLAN.md — Decoder orchestration, composite scoring, key extraction, hypothesis output (INTL-01, INTL-02, INTL-04)
+- [x] 05-01-PLAN.md — Decoder orchestration, composite scoring, key extraction, hypothesis output (INTL-01, INTL-02, INTL-04)
 - [ ] 05-02-PLAN.md — Recursive multi-layer decode chaining and integration tests (INTL-03)
 
 ### Phase 6: Skill Documentation

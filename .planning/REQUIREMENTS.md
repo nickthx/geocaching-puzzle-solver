@@ -64,10 +64,10 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Intelligence Layer
 
-- [ ] **INTL-01**: Skill runs all applicable decoders against input and ranks results by likelihood of containing valid coordinates
-- [ ] **INTL-02**: Skill automatically extracts candidate keys from page metadata (title, owner, bolded words, GC code) and tries them against keyed ciphers
+- [x] **INTL-01**: Skill runs all applicable decoders against input and ranks results by likelihood of containing valid coordinates
+- [x] **INTL-02**: Skill automatically extracts candidate keys from page metadata (title, owner, bolded words, GC code) and tries them against keyed ciphers
 - [ ] **INTL-03**: Skill detects multi-layer encoding and recursively decodes (e.g., Base64 -> ROT13 -> coordinates)
-- [ ] **INTL-04**: Skill produces a ranked hypothesis list with confidence levels for puzzle type identification
+- [x] **INTL-04**: Skill produces a ranked hypothesis list with confidence levels for puzzle type identification
 
 ### Documentation & Workflow
 
@@ -158,10 +158,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | IMAG-06 | Phase 4: Page and Image Analysis | Complete |
 | IMAG-07 | Phase 4: Page and Image Analysis | Complete |
 | IMAG-08 | Phase 4: Page and Image Analysis | Complete |
-| INTL-01 | Phase 5: Intelligence Layer | Pending |
-| INTL-02 | Phase 5: Intelligence Layer | Pending |
+| INTL-01 | Phase 5: Intelligence Layer | Complete |
+| INTL-02 | Phase 5: Intelligence Layer | Complete |
 | INTL-03 | Phase 5: Intelligence Layer | Pending |
-| INTL-04 | Phase 5: Intelligence Layer | Pending |
+| INTL-04 | Phase 5: Intelligence Layer | Complete |
 | DOCS-01 | Phase 6: Skill Documentation | Pending |
 | DOCS-02 | Phase 6: Skill Documentation | Pending |
 | DOCS-03 | Phase 6: Skill Documentation | Pending |
