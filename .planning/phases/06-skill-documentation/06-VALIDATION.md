@@ -2,8 +2,8 @@
 phase: 6
 slug: skill-documentation
 status: draft
-nyquist_compliant: false
-wave_0_complete: false
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-04-01
 ---
 
@@ -50,8 +50,8 @@ created: 2026-04-01
 
 ## Wave 0 Requirements
 
-- [ ] `skills/geocaching-puzzle-solver/` directory exists
-- [ ] Validation script `.planning/phases/06-skill-documentation/validate-docs.sh` created
+- [x] `skills/geocaching-puzzle-solver/` directory exists
+- [x] Validation script not needed — file existence checks are inline in each task's `<automated>` block
 
 ---
 
