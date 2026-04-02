@@ -96,11 +96,11 @@ Plans:
   2. The skill automatically extracts candidate keys from page context (title, owner name, bolded words, GC code) and tests them against keyed ciphers (Vigenere, Playfair)
   3. The skill detects multi-layer encoding and recursively decodes up to 5 layers deep (e.g., Base64 then ROT13 then A1Z26 then coordinates)
   4. The skill produces a hypothesis list with confidence levels for puzzle type identification
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 05-01: TBD
-- [ ] 05-02: TBD
+- [ ] 05-01-PLAN.md — Decoder orchestration, composite scoring, key extraction, hypothesis output (INTL-01, INTL-02, INTL-04)
+- [ ] 05-02-PLAN.md — Recursive multi-layer decode chaining and integration tests (INTL-03)
 
 ### Phase 6: Skill Documentation
 **Goal**: The skill folder contains all reference files needed for Claude to execute the full solve workflow without external instructions
@@ -145,6 +145,6 @@ Note: Phases 2-3 and Phase 4 can be parallelized (Phase 4 depends on Phase 1 onl
 | 2. Core Ciphers | 0/3 | Planning complete | - |
 | 3. Encodings and Remaining Ciphers | 1/3 | In Progress|  |
 | 4. Page and Image Analysis | 2/3 | In Progress|  |
-| 5. Intelligence Layer | 0/2 | Not started | - |
+| 5. Intelligence Layer | 0/2 | Planning complete | - |
 | 6. Skill Documentation | 0/2 | Not started | - |
 | 7. Integration and Cleanup | 0/2 | Not started | - |
