@@ -66,7 +66,7 @@ See [tools.md](tools.md) for complete CLI reference.
 
 The skill follows a 5-phase workflow:
 
-1. **Recon** -- Acquire puzzle content via browser automation or paste/file input
+1. **Recon** -- Acquire puzzle content via Firecrawl scrape, saved HTML file, or pasted input
 2. **Identify** -- Detect puzzle type from cipher clues, hints, and image analysis
 3. **Solve** -- Run appropriate decoders (automatic or targeted)
 4. **Validate** -- Parse coordinates, check proximity, verify checksums
@@ -84,6 +84,8 @@ See [SKILL.md](SKILL.md) for the full workflow instructions that Claude Code fol
 | No password-protected steganography | Can detect LSB anomalies but not crack passwords | Suggest steghide/zsteg as external tools |
 | JPEG LSB unreliable | JPEG compression destroys LSB data | Only PNG/BMP/TIFF for LSB analysis |
 | Recursive decode combinatorial | 16 decoders x depth can be slow | Use --hints to narrow decoder list, or --no-recursive |
+| Firecrawl public-only | Cannot scrape Premium-only caches | Save page as HTML file and use html_extractor.py fallback |
+| Firecrawl misses hidden HTML content | HTML comments, white text, zero-width chars not in markdown | Use html_extractor.py on raw HTML when hidden content suspected |
 
 ## Dependencies
 - **Python 3.13+** (stdlib provides base64, hashlib, re, html.parser, argparse, etc.)

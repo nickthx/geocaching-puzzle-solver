@@ -232,6 +232,8 @@ python skills/geocaching-puzzle-solver/scripts/number_converter.py nato --encode
 
 ## html_extractor.py
 
+> **Note:** For URL-based puzzles, Firecrawl is the preferred scraping method (Claude reads the markdown output directly). This tool is used as a fallback when working with saved HTML files or when hidden content detection (HTML comments, white text, zero-width characters) is needed.
+
 Parse geocaching.com HTML pages to extract metadata, descriptions, hints (ROT13 auto-decrypted), image URLs, cipher clues, and hidden content (comments, white text, zero-width characters, disguised links).
 
 ### Subcommands
@@ -243,7 +245,7 @@ Parse geocaching.com HTML pages to extract metadata, descriptions, hints (ROT13 
 ### Example Invocations
 
 ```bash
-# From saved HTML file (browser-first path)
+# From saved HTML file (fallback when Firecrawl unavailable)
 python skills/geocaching-puzzle-solver/scripts/html_extractor.py extract --file saved_page.html
 
 # From pasted/inline HTML (fallback path)

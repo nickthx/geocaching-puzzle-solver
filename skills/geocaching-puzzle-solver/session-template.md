@@ -9,7 +9,7 @@
 - **Posted coordinates:** [fill in]
 
 ## Phase 1: Recon
-- **Input method:** [browser / paste / file]
+- **Input method:** [firecrawl / paste / file]
 - **HTML extraction output:**
   - Title: [fill in]
   - Hint (decrypted): [fill in]
