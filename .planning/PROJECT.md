@@ -12,23 +12,22 @@ Given a geocaching puzzle URL, Claude Code can identify the puzzle type and prod
 
 ### Validated
 
-(None yet — ship to validate)
+- [x] **SKILL.md master instruction file** — Validated in Phase 6: Skill Documentation (5-phase autonomous workflow with YAML frontmatter, browser-first + fallback input modes)
+- [x] **puzzle-types.md comprehensive reference** — Validated in Phase 6: Skill Documentation (all 16 decoder types with identification signals and solve strategies)
+- [x] **tools.md CLI reference** — Validated in Phase 6: Skill Documentation (all 6 Python scripts with 35+ subcommands documented)
+- [x] **session-template.md working document** — Validated in Phase 6: Skill Documentation (fill-in-the-blank tracker with standardized SOLVE REPORT block)
+- [x] **Standardized solve report output format** — Validated in Phase 6: Skill Documentation (8-field output block in session-template.md)
+- [x] **README.md with invocation instructions** — Validated in Phase 6: Skill Documentation (installation, example prompts, known limitations)
+- [x] **Browser-first input mode** — Validated in Phase 6: Skill Documentation (documented in SKILL.md Phase 1 with paste/file fallback)
 
 ### Active
 
-- [ ] SKILL.md master instruction file that drives the entire solve workflow
-- [ ] puzzle-types.md comprehensive reference with identification patterns and solve strategies
-- [ ] tools.md catalog of bash commands, Python snippets, and web tool references
 - [ ] cipher_solver.py handling ROT13, Caesar, Vigenere, Atbash, rail fence, Playfair, and more
 - [ ] coordinate_extractor.py with regex for DD, DM, DMS, decimal formats plus validation
 - [ ] image_analyzer.py for EXIF extraction, steganography hints, color pattern extraction, pixel math
 - [ ] number_converter.py for ASCII, hex, binary, base64, octal, Roman numerals, phone keypad, Morse, A1Z26
 - [ ] html_extractor.py to parse geocaching.com pages and extract puzzle content, images, hint, metadata
-- [ ] session-template.md working document for tracking solve progress
-- [ ] Browser-first input mode using Claude in Chrome to read geocaching.com pages live (user is logged in), with paste/file fallback
-- [ ] Standardized solve report output format for every session
 - [ ] Strip puzzle-solving instructions from root CLAUDE.md after skill is complete
-- [ ] README.md with invocation instructions, example prompts, and known limitations
 
 ### Out of Scope
 
@@ -83,4 +82,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-03-31 after initialization*
+*Last updated: 2026-04-02 after Phase 6: Skill Documentation completion*
