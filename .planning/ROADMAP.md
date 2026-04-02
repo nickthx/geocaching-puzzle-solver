@@ -113,11 +113,11 @@ Plans:
   4. session-template.md provides a working document that tracks solve progress and produces a standardized output block (cache name, GC code, puzzle type, method, coordinates, Google Maps link, confidence)
   5. README.md documents how to invoke the skill, example prompts, and known limitations
   6. SKILL.md documents the browser-first input workflow (Claude reads authenticated pages in Chrome, saves HTML, invokes html_extractor.py --file) with paste/file fallback when browser is unavailable
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 06-01: TBD
-- [ ] 06-02: TBD
+- [ ] 06-01-PLAN.md — SKILL.md master workflow, puzzle-types.md reference, tools.md CLI catalog (DOCS-01, DOCS-02, DOCS-03, DOCS-06, PIPE-06)
+- [ ] 06-02-PLAN.md — session-template.md solve tracker and README.md human documentation (DOCS-04, DOCS-05, DOCS-06)
 
 ### Phase 7: Integration and Cleanup
 **Goal**: The skill works end-to-end on real puzzles and replaces the inline CLAUDE.md puzzle instructions
@@ -146,5 +146,5 @@ Note: Phases 2-3 and Phase 4 can be parallelized (Phase 4 depends on Phase 1 onl
 | 3. Encodings and Remaining Ciphers | 1/3 | In Progress|  |
 | 4. Page and Image Analysis | 2/3 | In Progress|  |
 | 5. Intelligence Layer | 0/2 | Complete    | 2026-04-02 |
-| 6. Skill Documentation | 0/2 | Not started | - |
+| 6. Skill Documentation | 0/2 | Planning complete | - |
 | 7. Integration and Cleanup | 0/2 | Not started | - |
