@@ -226,7 +226,8 @@ def main() -> None:
         sys.exit(1)
 
     result = detect_hidden(html_content, source_mode=source_mode)
-    print(json.dumps(result, indent=2, ensure_ascii=False))
+    # Use ensure_ascii so zero-width chars survive Windows cp1252 stdout.
+    print(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":
