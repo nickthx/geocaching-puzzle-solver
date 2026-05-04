@@ -1,6 +1,10 @@
 # Geocaching Puzzle Solver
 
-A Claude Code skill that solves geocaching mystery/puzzle caches by identifying cipher types and producing validated final coordinates.
+A Claude Code skill that solves geocaching mystery/puzzle caches by recognizing common ciphers and encodings in-context, with a small Python script layer for the things the LLM cannot do (image binary analysis, hidden-HTML detection, coordinate parsing/math, and chi-squared frequency analysis).
+
+## Changelog
+
+- **2026-05-03**: Major refactor. LLM-native cipher/encoding operations removed from the script layer (-5,440 LOC, 142 tests passing). Skill now favors LLM reasoning over subprocess orchestration. See [SKILL.md](SKILL.md) for the new approach.
 
 ## Installation
 
@@ -41,11 +45,16 @@ Give Claude a geocaching puzzle URL or paste puzzle content:
 
 ## Supported Puzzle Types
 
-### Ciphers (11 types)
-Caesar/ROT-N, A1Z26, Atbash, Vigenere, Morse, Frequency Analysis, Pigpen, Bacon, Rail Fence, Playfair, Braille
+### LLM-native (no script needed)
+Decoded in-context using the model's own knowledge:
 
-### Encodings (8+ types)
-Base64, Binary, Hexadecimal, Octal, Roman Numerals, T9/Phone Keypad, Periodic Table, Word Value/Gematria, Semaphore, NATO Phonetic
+Caesar/ROT-N, Atbash, A1Z26, Vigenere, Morse, Bacon, Rail Fence, Playfair, Pigpen, Braille, base64, base32, base16/hex, binary, octal, Roman numerals, T9/phone keypad, periodic table, word value/gematria, NATO phonetic, semaphore, ASCII, URL/HTML entity decoding, simple wordplay and riddles.
+
+### Script-backed (LLM cannot do reliably)
+- **Image binary analysis** — EXIF/GPS extraction, channel separation, brightness/contrast enhancement to surface hidden content, LSB steganography (PNG only), data appended after EOF, two-image diffs.
+- **Hidden HTML detection** — zero-width characters, HTML comments, white-on-white text, hidden links the rendered page omits.
+- **Coordinate math** — parsing DD/DDM/DMS, substituting variables in formula coordinates, proximity check vs posted, digit-sum checksum verification.
+- **Frequency analysis** — chi-squared scoring for long unknown-substitution ciphertext (>200 chars) where guessing by eye is unreliable.
 
 See [puzzle-types.md](puzzle-types.md) for identification signals and solving approach for each type.
 
@@ -54,25 +63,11 @@ See [puzzle-types.md](puzzle-types.md) for identification signals and solving ap
 | Script | Purpose | Subcommands |
 |--------|---------|-------------|
 | `coordinate_extractor.py` | Coordinate parsing, conversion, validation | parse, substitute, proximity, checksum |
-| `cipher_solver.py` | 11 cipher decoders | caesar, a1z26, atbash, vigenere, morse, frequency, pigpen, bacon, railfence, playfair, braille |
-| `number_converter.py` | 8 encoding converters | number, base64, roman, t9, periodic, gematria, semaphore, nato |
-| `html_extractor.py` | HTML parsing, hidden content detection | extract |
-| `image_analyzer.py` | Image analysis (EXIF, LSB, channels) | exif, pixels, channels, enhance, lsb, eof, diff, dimensions |
-| `puzzle_solver.py` | Multi-decoder orchestrator | (top-level, 16 decoder registry) |
+| `image_analyzer.py` | Image binary analysis | exif, pixels, channels, enhance, lsb, eof, diff |
+| `html_extractor.py` | Hidden HTML content detection | hidden |
+| `frequency_analyzer.py` | Chi-squared monoalphabetic frequency analysis | frequency |
 
 See [tools.md](tools.md) for complete CLI reference.
-
-## Workflow
-
-The skill follows a 5-phase workflow:
-
-1. **Recon** -- Acquire puzzle content via Firecrawl scrape, saved HTML file, or pasted input
-2. **Identify** -- Detect puzzle type from cipher clues, hints, and image analysis
-3. **Solve** -- Run appropriate decoders (automatic or targeted)
-4. **Validate** -- Parse coordinates, check proximity, verify checksums
-5. **Report** -- Produce standardized solve report with coordinates in all formats
-
-See [SKILL.md](SKILL.md) for the full workflow instructions that Claude Code follows.
 
 ## Known Limitations
 
@@ -80,12 +75,10 @@ See [SKILL.md](SKILL.md) for the full workflow instructions that Claude Code fol
 |------------|--------|------------|
 | No QR code / barcode scanning | Cannot decode QR codes in puzzle images | Use phone QR reader or geocachingtoolbox.com |
 | No audio analysis | Cannot solve spectrogram, DTMF, or SSTV puzzles | Use Audacity or specialized tools |
-| No OCR (text in images) | Cannot read text rendered as image | Claude's vision handles this natively for most cases |
+| No OCR (text in images) | Cannot read text rendered as image programmatically | Claude's multimodal vision handles this natively for most cases |
 | No password-protected steganography | Can detect LSB anomalies but not crack passwords | Suggest steghide/zsteg as external tools |
 | JPEG LSB unreliable | JPEG compression destroys LSB data | Only PNG/BMP/TIFF for LSB analysis |
-| Recursive decode combinatorial | 16 decoders x depth can be slow | Use --hints to narrow decoder list, or --no-recursive |
-| Firecrawl public-only | Cannot scrape Premium-only caches | Save page as HTML file and use html_extractor.py fallback |
-| Firecrawl misses hidden HTML content | HTML comments, white text, zero-width chars not in markdown | Use html_extractor.py on raw HTML when hidden content suspected |
+| Premium-only cache pages | Cannot fetch authenticated geocaching.com pages | Ask user to paste page source; run `html_extractor.py hidden` on the saved HTML when hidden content is suspected |
 
 ## Dependencies
 - **Python 3.13+** (stdlib provides base64, hashlib, re, html.parser, argparse, etc.)

@@ -31,7 +31,6 @@ from PIL import Image
 
 from image_analyzer import (
     _gps_to_decimal,
-    analyze_dimensions,
     detect_appended_data,
     diff_images,
     enhance_image,
@@ -122,6 +121,27 @@ class TestExifExtraction(unittest.TestCase):
         self.assertIn("ImageDescription", result["exif"])
         self.assertEqual(result["exif"]["ImageDescription"], "Test description")
 
+    def test_exif_includes_dimensions_no_exif(self):
+        """exif output for a no-EXIF image still reports width/height."""
+        path = create_test_png(100, 200)
+        result = extract_exif(path)
+        self.assertEqual(result["width"], 100)
+        self.assertEqual(result["height"], 200)
+
+    def test_exif_includes_dimensions_with_exif(self):
+        """exif output for a JPEG with EXIF reports width/height alongside metadata."""
+        tmp = tempfile.mkdtemp()
+        path = os.path.join(tmp, "exif_dim_test.jpg")
+        img = Image.new("RGB", (50, 75), (100, 100, 100))
+        exif = img.getexif()
+        exif[0x010E] = "with dimensions"
+        img.save(path, format="JPEG", exif=exif.tobytes())
+
+        result = extract_exif(path)
+        self.assertTrue(result["has_exif"])
+        self.assertEqual(result["width"], 50)
+        self.assertEqual(result["height"], 75)
+
 
 # =========================================================================
 # IMAG-02: Pixel color sampling
@@ -166,45 +186,6 @@ class TestPixelColorExtraction(unittest.TestCase):
         path = create_test_png(20, 30)
         result = get_pixel_colors(path, [(0, 0)])
         self.assertEqual(result["image_size"], [20, 30])
-
-
-# =========================================================================
-# IMAG-08: Dimension digit extraction
-# =========================================================================
-class TestDimensionAnalysis(unittest.TestCase):
-    """Test image dimension analysis for coordinate digit extraction."""
-
-    def test_standard_dimensions(self):
-        """1920x1080 image reports correct width and height."""
-        path = create_test_png(1920, 1080)
-        result = analyze_dimensions(path)
-        self.assertEqual(result["width"], 1920)
-        self.assertEqual(result["height"], 1080)
-
-    def test_digit_extraction(self):
-        """1920x1080 -> all_digits == [1,9,2,0,1,0,8,0]."""
-        path = create_test_png(1920, 1080)
-        result = analyze_dimensions(path)
-        self.assertEqual(result["all_digits"], [1, 9, 2, 0, 1, 0, 8, 0])
-
-    def test_small_image(self):
-        """50x30 -> all_digits == [5,0,3,0]."""
-        path = create_test_png(50, 30)
-        result = analyze_dimensions(path)
-        self.assertEqual(result["all_digits"], [5, 0, 3, 0])
-
-    def test_digit_count(self):
-        """digit_count matches length of all_digits."""
-        path = create_test_png(1920, 1080)
-        result = analyze_dimensions(path)
-        self.assertEqual(result["digit_count"], len(result["all_digits"]))
-
-    def test_width_height_digits_separate(self):
-        """Width and height digits are separately available."""
-        path = create_test_png(1920, 1080)
-        result = analyze_dimensions(path)
-        self.assertEqual(result["width_digits"], [1, 9, 2, 0])
-        self.assertEqual(result["height_digits"], [1, 0, 8, 0])
 
 
 # ---------------------------------------------------------------------------
@@ -533,11 +514,12 @@ class TestCLIIntegration(unittest.TestCase):
         self.assertIn("pixels", data)
         self.assertEqual(data["pixels"][0]["hex"], "#ff0000")
 
-    def test_cli_dimensions_subcommand(self):
-        """dimensions subcommand produces JSON with width/height."""
+    def test_cli_exif_includes_dimensions(self):
+        """exif subcommand JSON includes width/height (folded from dimensions)."""
         path = create_test_png(100, 200)
-        data = self._run_cli(["dimensions", "--file", path])
+        data = self._run_cli(["exif", "--file", path])
         self.assertIn("width", data)
+        self.assertIn("height", data)
         self.assertEqual(data["width"], 100)
         self.assertEqual(data["height"], 200)
 

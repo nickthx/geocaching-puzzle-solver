@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """image_analyzer.py -- Analyze images for hidden geocaching puzzle data.
 
-Subcommands: exif, pixels, channels, enhance, lsb, eof, diff, dimensions
+Subcommands: exif, pixels, channels, enhance, lsb, eof, diff
 Usage:
     python image_analyzer.py exif --file image.jpg
     python image_analyzer.py pixels --file image.png --coords "0,0 10,10"
-    python image_analyzer.py dimensions --file image.png
 Output: JSON to stdout.
+
+The `exif` subcommand also reports image dimensions (width/height) so
+puzzle digits encoded in image size are surfaced without a dedicated
+subcommand.
 """
 from __future__ import annotations
 
@@ -43,9 +46,16 @@ def extract_exif(image_path):
     Uses ``exif.get_ifd(IFD.GPSInfo)`` -- NEVER ``exif[0x8825]``.
     """
     img = Image.open(image_path)
+    width, height = img.size
     exif = img.getexif()
     if not exif:
-        return {"has_exif": False, "exif": {}, "gps": None}
+        return {
+            "has_exif": False,
+            "exif": {},
+            "gps": None,
+            "width": width,
+            "height": height,
+        }
 
     labeled = {}
     for tag_id, value in exif.items():
@@ -86,7 +96,13 @@ def extract_exif(image_path):
             if "GPSAltitude" in gps_labeled else None,
             "raw": raw_ser,
         }
-    return {"has_exif": True, "exif": labeled, "gps": gps_data}
+    return {
+        "has_exif": True,
+        "exif": labeled,
+        "gps": gps_data,
+        "width": width,
+        "height": height,
+    }
 
 
 # -- IMAG-02: Pixel color sampling ----------------------------------------
@@ -109,22 +125,6 @@ def get_pixel_colors(image_path, coordinates):
                 "error": f"({x},{y}) out of bounds (image is {width}x{height})",
             })
     return {"pixels": pixels, "image_size": [width, height]}
-
-
-# -- IMAG-08: Dimension digit extraction -----------------------------------
-def analyze_dimensions(image_path):
-    """Report image dimensions as potential coordinate digit sources."""
-    img = Image.open(image_path)
-    width, height = img.size
-    w_digits = [int(d) for d in str(width)]
-    h_digits = [int(d) for d in str(height)]
-    all_digits = w_digits + h_digits
-    return {
-        "width": width, "height": height,
-        "width_digits": w_digits, "height_digits": h_digits,
-        "all_digits": all_digits, "digit_count": len(all_digits),
-        "note": "Image dimensions may encode coordinate digits in puzzle caches",
-    }
 
 
 # -- IMAG-03: Channel separation ------------------------------------------
@@ -340,7 +340,6 @@ def main():
         ("diff",       "Compare two images",       [("--file1", True, {}),
                                                      ("--file2", True, {}),
                                                      ("--output", False, {"default": None})]),
-        ("dimensions", "Report dimension digits",  [("--file", True, {})]),
     ]:
         sub = sp.add_parser(name, help=hlp)
         for flag, req, kw in extra:
@@ -357,8 +356,6 @@ def main():
             result = extract_exif(args.file)
         elif cmd == "pixels":
             result = get_pixel_colors(args.file, _parse_coords(args.coords))
-        elif cmd == "dimensions":
-            result = analyze_dimensions(args.file)
         elif cmd == "channels":
             result = separate_channels(args.file, output_dir=args.output_dir)
         elif cmd == "enhance":
