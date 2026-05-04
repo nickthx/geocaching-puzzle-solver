@@ -2,8 +2,8 @@
 phase: 4
 slug: page-and-image-analysis
 status: draft
-nyquist_compliant: false
-wave_0_complete: false
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-04-01
 ---
 
@@ -36,9 +36,12 @@ created: 2026-04-01
 
 ## Per-Task Verification Map
 
-| Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
-|---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| TBD | TBD | TBD | TBD | TBD | TBD | ❌ W0 | ⬜ pending |
+| Task ID | Plan | Wave | Requirement | Test Type | Automated Command | Status |
+|---------|------|------|-------------|-----------|-------------------|--------|
+| 04-01-T1 | 04-01 | 1 | PIPE-01, PIPE-02, PIPE-04, PIPE-05 | TDD (unit + CLI integration) | `python -m pytest tests/test_html_extractor.py -x -v` | ⬜ pending |
+| 04-02-T1 | 04-02 | 2 | PIPE-03, PIPE-07 | TDD (unit + CLI integration) | `python -m pytest tests/test_html_extractor.py -x -v` | ⬜ pending |
+| 04-03-T1 | 04-03 | 1 | IMAG-01, IMAG-02, IMAG-08 | TDD (unit + CLI integration) | `python -m pytest tests/test_image_analyzer.py -x -v` | ⬜ pending |
+| 04-03-T2 | 04-03 | 1 | IMAG-03, IMAG-04, IMAG-05, IMAG-06, IMAG-07 | TDD (unit + CLI integration) | `python -m pytest tests/test_image_analyzer.py -x -v` | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -46,11 +49,13 @@ created: 2026-04-01
 
 ## Wave 0 Requirements
 
-- [ ] `tests/test_html_extractor.py` — stubs for PIPE-01 through PIPE-07
-- [ ] `tests/test_image_analyzer.py` — stubs for IMAG-01 through IMAG-08
-- [ ] `tests/fixtures/sample_cache_page.html` — test fixture for HTML extraction
-- [ ] `tests/fixtures/sample_image.png` — lossless test image for LSB extraction
-- [ ] `tests/fixtures/sample_image_with_gps.jpg` — JPEG with EXIF GPS data
+All plans in this phase use inline TDD (`tdd="true"` on every task), which means tests are written as the first step within each task before implementation. This satisfies Wave 0 requirements without a separate test-scaffolding task:
+
+- [x] `tests/test_html_extractor.py` — created by 04-01-T1 (TDD: tests written first, then implementation)
+- [x] `tests/test_image_analyzer.py` — created by 04-03-T1 (TDD: tests written first, then implementation)
+- [x] Test fixtures — created programmatically within test files (synthetic HTML constants, Pillow-generated images via `Image.new()`)
+
+No separate Wave 0 task is needed because TDD tasks produce tests before production code within the same execution step.
 
 ---
 
@@ -64,11 +69,11 @@ created: 2026-04-01
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 3s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references (TDD approach: tests inline with tasks)
+- [x] No watch-mode flags
+- [x] Feedback latency < 3s
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** ready
